@@ -4,7 +4,7 @@ from django.contrib import admin
 from django.urls import path
 from django.views.generic import RedirectView, TemplateView
 
-from avatars.views import avatar_image
+from users.views import avatar_image
 
 urlpatterns = [
     path("admin/", admin.site.urls),

@@ -25,8 +25,11 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
-    "avatars",
+    "users.apps.UsersConfig",
+    "projects",
 ]
+
+AUTH_USER_MODEL = "avatars.User"
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
