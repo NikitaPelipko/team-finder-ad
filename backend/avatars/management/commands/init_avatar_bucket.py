@@ -1,0 +1,22 @@
+from botocore.exceptions import ClientError
+from django.conf import settings
+from django.core.files.storage import storages
+from django.core.management.base import BaseCommand
+
+
+class Command(BaseCommand):
+    help = "Ensure the configured MinIO avatar bucket exists."
+
+    def handle(self, *args, **options):
+        if not settings.MINIO_ENDPOINT_URL:
+            return
+
+        storage = storages["avatars"]
+        client = storage.connection.meta.client
+        bucket = storage.bucket_name
+        try:
+            client.head_bucket(Bucket=bucket)
+        except ClientError as exc:
+            if exc.response["ResponseMetadata"]["HTTPStatusCode"] != 404:
+                raise
+            client.create_bucket(Bucket=bucket)
