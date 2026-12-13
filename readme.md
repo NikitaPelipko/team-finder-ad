@@ -1,7 +1,9 @@
 # TeamFinder
 
+Маршруты страниц и документация REST API с примером входа описаны в [frontend/endpoints.md](frontend/endpoints.md).
+
 - `backend/` — проект Django, зависимости Python и Dockerfile.
-- `frontend/` — HTML-шаблоны Django, CSS, JS и Dockerfile с Nginx.
+- `frontend/` — HTML, CSS, JavaScript и Dockerfile с Nginx.
 - `media/` — загруженные файлы.
 
 ## Запуск через Docker Compose
@@ -18,7 +20,7 @@ Copy-Item .env_example .env
 docker compose up --build -d
 ```
 
-Откройте [http://localhost:8000](http://localhost:8000). Nginx отдаёт статику и передаёт запросы Django. Перед запуском Django Compose ждёт готовности PostgreSQL, после чего применяются миграции. Данные PostgreSQL сохраняются в томе `postgres_data`.
+Откройте [http://localhost:8000](http://localhost:8000). Nginx отдаёт интерфейс, а браузер получает данные через `/api/v1/` на том же домене. Перед запуском Django Compose ждёт готовности PostgreSQL, после чего применяются миграции. Данные PostgreSQL сохраняются в томе `postgres_data`.
 
 Чтобы остановить сервисы, выполните `docker compose down`.
 
@@ -32,7 +34,7 @@ Compose собирает MinIO из исходников по `minio/Dockerfile`
 
 При обновлении старой базы миграция сохраняет идентификаторы пользователей, хеши паролей и ключи существующих аватарок. До обновления у каждой учётной записи должен быть уникальный непустой email, а имя и фамилия должны укладываться в 124 символа. Телефоны прежних пользователей можно заполнить при редактировании профиля.
 
-## Локальный запуск Django
+## Локальный запуск API Django
 
 Установите зависимости в активированное виртуальное окружение и поднимите только PostgreSQL:
 
