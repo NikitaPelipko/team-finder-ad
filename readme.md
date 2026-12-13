@@ -46,3 +46,15 @@ python backend/manage.py runserver
 ```
 
 Для локального запуска оставьте `POSTGRES_HOST=localhost`. В сети Compose Django подключается к `db:5432`. Если `MINIO_ENDPOINT_URL` не задан, локальный Django сохраняет аватарки в `media/avatars/`.
+
+## Проверка Python-кода
+
+Ruff проверяет стиль PEP 8, имена и порядок импортов. Лимит строки — 79 символов. Настройки находятся в [backend/ruff.toml](backend/ruff.toml). Из корня проекта в активированном виртуальном окружении выполните
+
+```bash
+python -m pip install -r backend/requirements-dev.txt
+ruff check backend
+ruff format --check backend
+```
+
+Для автоматического исправления запустите `ruff check --fix backend`, затем `ruff format backend`. GitHub Actions выполняет обе проверки без изменения файлов.
