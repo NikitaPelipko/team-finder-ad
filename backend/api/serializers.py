@@ -24,21 +24,43 @@ class ProfileSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = User
-        fields = ("id", "email", "name", "surname", "avatar", "phone", "github_url",
-                  "about", "date_joined", "skills")
+        fields = (
+            "id",
+            "email",
+            "name",
+            "surname",
+            "avatar",
+            "phone",
+            "github_url",
+            "about",
+            "date_joined",
+            "skills",
+        )
         read_only_fields = ("date_joined",)
 
 
 class ProjectSerializer(serializers.ModelSerializer):
     owner = PersonSummary(read_only=True)
     skills = SkillSerializer(many=True, read_only=True)
-    participants_count = serializers.IntegerField(source="participants.count", read_only=True)
+    participants_count = serializers.IntegerField(
+        source="participants.count", read_only=True
+    )
     is_favorite = serializers.BooleanField(read_only=True, default=False)
 
     class Meta:
         model = Project
-        fields = ("id", "name", "description", "owner", "status", "created_at",
-                  "github_url", "skills", "participants_count", "is_favorite")
+        fields = (
+            "id",
+            "name",
+            "description",
+            "owner",
+            "status",
+            "created_at",
+            "github_url",
+            "skills",
+            "participants_count",
+            "is_favorite",
+        )
 
 
 class ProjectDetailSerializer(ProjectSerializer):
@@ -53,12 +75,16 @@ class ProjectDetailSerializer(ProjectSerializer):
 
 
 def resolve_skill(name):
-    return Skill.objects.get_or_create(name__iexact=name, defaults={"name": name})[0]
+    return Skill.objects.get_or_create(
+        name__iexact=name, defaults={"name": name}
+    )[0]
 
 
 class ProfileEditSerializer(ProfileSerializer):
     skills = serializers.ListField(
-        child=serializers.CharField(max_length=100, allow_blank=True), required=False, write_only=True,
+        child=serializers.CharField(max_length=100, allow_blank=True),
+        required=False,
+        write_only=True,
     )
 
     @transaction.atomic
@@ -66,7 +92,9 @@ class ProfileEditSerializer(ProfileSerializer):
         skills = validated_data.pop("skills", None)
         instance = super().update(instance, validated_data)
         if skills is not None:
-            instance.skills.set([resolve_skill(name) for name in skills if name])
+            instance.skills.set(
+                [resolve_skill(name) for name in skills if name]
+            )
         return instance
 
 
@@ -75,11 +103,15 @@ class SkillInput(serializers.Serializer):
 
 
 class NewPassword(serializers.Serializer):
-    new_password = serializers.CharField(trim_whitespace=False, write_only=True)
+    new_password = serializers.CharField(
+        trim_whitespace=False, write_only=True
+    )
 
 
 class PasswordChange(NewPassword):
-    old_password = serializers.CharField(trim_whitespace=False, write_only=True)
+    old_password = serializers.CharField(
+        trim_whitespace=False, write_only=True
+    )
 
 
 class AccountStatus(serializers.Serializer):
@@ -90,6 +122,7 @@ class ManagedAccountSerializer(ProfileSerializer):
     class Meta(ProfileSerializer.Meta):
         fields = (*ProfileSerializer.Meta.fields, "is_active", "is_staff")
 
+
 class RegistrationSerializer(serializers.ModelSerializer):
     password = serializers.CharField(trim_whitespace=False, write_only=True)
 
@@ -98,11 +131,15 @@ class RegistrationSerializer(serializers.ModelSerializer):
         fields = ("name", "surname", "email", "password")
 
     def validate(self, attrs):
-        candidate = User(email=attrs["email"], name=attrs["name"], surname=attrs["surname"])
+        candidate = User(
+            email=attrs["email"], name=attrs["name"], surname=attrs["surname"]
+        )
         try:
             password_validation.validate_password(attrs["password"], candidate)
         except ValidationError as error:
-            raise serializers.ValidationError({"password": error.messages}) from error
+            raise serializers.ValidationError(
+                {"password": error.messages}
+            ) from error
         return attrs
 
     def create(self, validated_data):

@@ -13,19 +13,31 @@ class ApiTestCase(APITestCase):
     def setUpClass(cls):
         media = cls.enterClassContext(TemporaryDirectory())
         field = User._meta.get_field("avatar")
-        cls.enterClassContext(patch.object(field, "storage", FileSystemStorage(location=media)))
+        cls.enterClassContext(
+            patch.object(field, "storage", FileSystemStorage(location=media))
+        )
         super().setUpClass()
 
     @classmethod
     def setUpTestData(cls):
         cls.owner = User.objects.create_user(
-            "owner@example.org", "test-pass", name="Иван", surname="Ли", phone="123"
+            "owner@example.org",
+            "test-pass",
+            name="Иван",
+            surname="Ли",
+            phone="123",
         )
         cls.member = User.objects.create_user(
-            "member@example.org", "test-pass", name="Анна", surname="Ли", phone="124"
+            "member@example.org",
+            "test-pass",
+            name="Анна",
+            surname="Ли",
+            phone="124",
         )
 
     def authorize(self, user):
         refresh = RefreshToken.for_user(user)
-        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {refresh.access_token}")
+        self.client.credentials(
+            HTTP_AUTHORIZATION=f"Bearer {refresh.access_token}"
+        )
         return str(refresh)

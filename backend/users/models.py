@@ -38,7 +38,9 @@ class User(AbstractBaseUser, PermissionsMixin, SkilledProfile):
     is_active = models.BooleanField(default=True)
     is_staff = models.BooleanField(default=False)
     date_joined = models.DateTimeField(default=timezone.now)
-    favorites = models.ManyToManyField("projects.Project", related_name="interested_users", blank=True)
+    favorites = models.ManyToManyField(
+        "projects.Project", related_name="interested_users", blank=True
+    )
 
     USERNAME_FIELD = "email"
     REQUIRED_FIELDS = ["name", "surname", "phone"]

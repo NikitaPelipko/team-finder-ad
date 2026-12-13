@@ -25,7 +25,46 @@ class TeamFinderUserAdmin(UserAdmin):
     search_fields = ("email", "name", "surname")
     fieldsets = (
         (None, {"fields": ("email", "password")}),
-        ("Профиль", {"fields": ("name", "surname", "avatar", "phone", "github_url", "about", "skills", "favorites")}),
-        ("Права", {"fields": ("is_active", "is_staff", "is_superuser", "groups", "user_permissions")}),
+        (
+            "Профиль",
+            {
+                "fields": (
+                    "name",
+                    "surname",
+                    "avatar",
+                    "phone",
+                    "github_url",
+                    "about",
+                    "skills",
+                    "favorites",
+                )
+            },
+        ),
+        (
+            "Права",
+            {
+                "fields": (
+                    "is_active",
+                    "is_staff",
+                    "is_superuser",
+                    "groups",
+                    "user_permissions",
+                )
+            },
+        ),
     )
-    add_fieldsets = ((None, {"fields": ("email", "name", "surname", "phone", "password1", "password2")}),)
+    add_fieldsets = (
+        (
+            None,
+            {
+                "fields": (
+                    "email",
+                    "name",
+                    "surname",
+                    "phone",
+                    "password1",
+                    "password2",
+                )
+            },
+        ),
+    )

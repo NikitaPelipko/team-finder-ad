@@ -4,15 +4,16 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
-        ('projects', '0001_initial'),
+        ("projects", "0001_initial"),
     ]
 
     operations = [
         migrations.AlterField(
-            model_name='project',
-            name='skills',
-            field=models.ManyToManyField(blank=True, related_name='%(class)ss', to='projects.skill'),
+            model_name="project",
+            name="skills",
+            field=models.ManyToManyField(
+                blank=True, related_name="%(class)ss", to="projects.skill"
+            ),
         ),
     ]

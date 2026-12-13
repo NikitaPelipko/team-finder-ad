@@ -4,16 +4,20 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
-        ('avatars', '0003_alter_user_options_user_about_user_favorites_and_more'),
-        ('projects', '0002_inherit_skills'),
+        (
+            "avatars",
+            "0003_alter_user_options_user_about_user_favorites_and_more",
+        ),
+        ("projects", "0002_inherit_skills"),
     ]
 
     operations = [
         migrations.AlterField(
-            model_name='user',
-            name='skills',
-            field=models.ManyToManyField(blank=True, related_name='%(class)ss', to='projects.skill'),
+            model_name="user",
+            name="skills",
+            field=models.ManyToManyField(
+                blank=True, related_name="%(class)ss", to="projects.skill"
+            ),
         ),
     ]

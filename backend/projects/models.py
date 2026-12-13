@@ -10,7 +10,10 @@ class Skill(models.Model):
     class Meta:
         ordering = ["name"]
         constraints = [
-            models.UniqueConstraint(models.functions.Lower("name"), name="skill_name_case_insensitive")
+            models.UniqueConstraint(
+                models.functions.Lower("name"),
+                name="skill_name_case_insensitive",
+            )
         ]
 
     def __str__(self):
@@ -24,15 +27,28 @@ class Project(SkilledProfile):
 
     name = models.CharField(max_length=200)
     description = models.TextField(blank=True)
-    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="owned_projects")
+    owner = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="owned_projects",
+    )
     created_at = models.DateTimeField(auto_now_add=True)
-    status = models.CharField(max_length=6, choices=Status.choices, default=Status.OPEN)
-    participants = models.ManyToManyField(settings.AUTH_USER_MODEL, related_name="participated_projects", blank=True)
+    status = models.CharField(
+        max_length=6, choices=Status.choices, default=Status.OPEN
+    )
+    participants = models.ManyToManyField(
+        settings.AUTH_USER_MODEL,
+        related_name="participated_projects",
+        blank=True,
+    )
 
     class Meta:
         ordering = ["-created_at", "-pk"]
         constraints = [
-            models.CheckConstraint(condition=models.Q(status__in=["open", "closed"]), name="project_valid_status")
+            models.CheckConstraint(
+                condition=models.Q(status__in=["open", "closed"]),
+                name="project_valid_status",
+            )
         ]
 
     def __str__(self):

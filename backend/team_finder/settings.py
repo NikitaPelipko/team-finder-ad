@@ -1,5 +1,6 @@
 from datetime import timedelta
 from pathlib import Path
+
 from decouple import Csv, config
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -34,18 +35,28 @@ INSTALLED_APPS = [
 AUTH_USER_MODEL = "avatars.User"
 
 REST_FRAMEWORK = {
-    "DEFAULT_AUTHENTICATION_CLASSES": ["rest_framework_simplejwt.authentication.JWTAuthentication"],
+    "DEFAULT_AUTHENTICATION_CLASSES": [
+        "rest_framework_simplejwt.authentication.JWTAuthentication"
+    ],
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
-    "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
+    "DEFAULT_PAGINATION_CLASS": (
+        "rest_framework.pagination.PageNumberPagination"
+    ),
     "PAGE_SIZE": 12,
 }
 
 SIMPLE_JWT = {
     "SIGNING_KEY": config("JWT_SIGNING_KEY", default=SECRET_KEY),
-    "ACCESS_TOKEN_LIFETIME": timedelta(seconds=config("JWT_ACCESS_TOKEN_SECONDS", default=300, cast=int)),
-    "REFRESH_TOKEN_LIFETIME": timedelta(seconds=config("JWT_REFRESH_TOKEN_SECONDS", default=86400, cast=int)),
+    "ACCESS_TOKEN_LIFETIME": timedelta(
+        seconds=config("JWT_ACCESS_TOKEN_SECONDS", default=300, cast=int)
+    ),
+    "REFRESH_TOKEN_LIFETIME": timedelta(
+        seconds=config("JWT_REFRESH_TOKEN_SECONDS", default=86400, cast=int)
+    ),
     "CHECK_REVOKE_TOKEN": True,
-    "TOKEN_REFRESH_SERIALIZER": "api.authentication.ActiveTokenRefreshSerializer",
+    "TOKEN_REFRESH_SERIALIZER": (
+        "api.authentication.ActiveTokenRefreshSerializer"
+    ),
 }
 
 MIDDLEWARE = [
@@ -101,16 +112,28 @@ if not DEBUG:
     AUTH_PASSWORD_VALIDATORS.extend(
         [
             {
-                "NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator",
+                "NAME": (
+                    "django.contrib.auth.password_validation."
+                    "UserAttributeSimilarityValidator"
+                ),
             },
             {
-                "NAME": "django.contrib.auth.password_validation.MinimumLengthValidator",
+                "NAME": (
+                    "django.contrib.auth.password_validation."
+                    "MinimumLengthValidator"
+                ),
             },
             {
-                "NAME": "django.contrib.auth.password_validation.CommonPasswordValidator",
+                "NAME": (
+                    "django.contrib.auth.password_validation."
+                    "CommonPasswordValidator"
+                ),
             },
             {
-                "NAME": "django.contrib.auth.password_validation.NumericPasswordValidator",
+                "NAME": (
+                    "django.contrib.auth.password_validation."
+                    "NumericPasswordValidator"
+                ),
             },
         ]
     )
@@ -138,7 +161,9 @@ MEDIA_ROOT = PROJECT_DIR / "media"
 
 STORAGES = {
     "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
-    "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+    "staticfiles": {
+        "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"
+    },
     "avatars": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
 }
 
