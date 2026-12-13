@@ -9,6 +9,8 @@ from users.models import User
 
 
 class ApiTestCase(APITestCase):
+    """Общие данные для тестов API с временным хранилищем аватаров."""
+
     @classmethod
     def setUpClass(cls):
         media = cls.enterClassContext(TemporaryDirectory())
@@ -36,6 +38,7 @@ class ApiTestCase(APITestCase):
         )
 
     def authorize(self, user):
+        """Настраивает Bearer-заголовок и возвращает refresh-токен."""
         refresh = RefreshToken.for_user(user)
         self.client.credentials(
             HTTP_AUTHORIZATION=f"Bearer {refresh.access_token}"

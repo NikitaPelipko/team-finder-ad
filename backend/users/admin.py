@@ -6,18 +6,24 @@ from .models import User
 
 
 class CreationForm(AdminUserCreationForm):
+    """Создание пользователя через админку по email."""
+
     class Meta(AdminUserCreationForm.Meta):
         model = User
         fields = ("email", "name", "surname", "phone")
 
 
 class ChangeForm(UserChangeForm):
+    """Редактирование профиля пользователя в админке."""
+
     class Meta(UserChangeForm.Meta):
         model = User
 
 
 @admin.register(User)
 class TeamFinderUserAdmin(UserAdmin):
+    """Управление профилями и правами пользователей в Django."""
+
     form = ChangeForm
     add_form = CreationForm
     ordering = ("email",)

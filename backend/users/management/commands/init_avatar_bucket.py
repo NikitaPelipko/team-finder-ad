@@ -5,9 +5,12 @@ from django.core.management.base import BaseCommand
 
 
 class Command(BaseCommand):
+    """Подготовка бакета аватаров при запуске приложения."""
+
     help = "Ensure the configured MinIO avatar bucket exists."
 
     def handle(self, *args, **options):
+        """Создаёт отсутствующий бакет, если настроен MinIO."""
         if not settings.MINIO_ENDPOINT_URL:
             return
 

@@ -11,21 +11,28 @@ from PIL import Image, ImageDraw, ImageFont
 
 
 def avatar_storage():
+    """Возвращает настроенное хранилище аватаров."""
     return storages["avatars"]
 
 
 class AvatarFile(ImageFieldFile):
+    """Файл аватара с постоянным адресом по ID пользователя."""
+
     @property
     def url(self):
+        """Возвращает адрес аватара на сайте, скрывая путь в хранилище."""
         self._require_file()
         return reverse("avatar-image", args=[self.instance.pk])
 
 
 class AvatarField(ImageField):
+    """Поле изображения с публичным адресом аватара."""
+
     attr_class = AvatarFile
 
 
 def initial_avatar(name):
+    """Создаёт PNG с первой буквой имени на однотонном фоне."""
     initial = name.strip()[:1].upper()[:1] or "?"
     palette = ("#526981", "#626B58", "#805C68", "#616882")
     image = Image.new("RGB", (192, 192), palette[ord(initial) % len(palette)])

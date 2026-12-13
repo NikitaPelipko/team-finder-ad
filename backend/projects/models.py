@@ -5,6 +5,8 @@ from team_finder.models import SkilledProfile
 
 
 class Skill(models.Model):
+    """Навык с уникальным названием без учёта регистра."""
+
     name = models.CharField(max_length=100, unique=True)
 
     class Meta:
@@ -21,7 +23,11 @@ class Skill(models.Model):
 
 
 class Project(SkilledProfile):
+    """Проект с автором, участниками и необходимыми навыками."""
+
     class Status(models.TextChoices):
+        """Состояние набора участников."""
+
         OPEN = "open", "Open"
         CLOSED = "closed", "Closed"
 

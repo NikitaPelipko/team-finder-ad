@@ -9,7 +9,10 @@ from .fields import AvatarField, avatar_storage, initial_avatar
 
 
 class UserManager(BaseUserManager):
+    """Создание учётных записей с входом по email."""
+
     def create_user(self, email, password=None, **extra_fields):
+        """Проверяет обязательные поля и нормализует email."""
         for field in ("name", "surname", "phone"):
             if not extra_fields.get(field):
                 raise ValueError(f"{field} is required")
@@ -21,6 +24,7 @@ class UserManager(BaseUserManager):
         return user
 
     def create_superuser(self, email, password=None, **extra_fields):
+        """Создаёт суперпользователя с доступом к админке."""
         for flag in ("is_staff", "is_superuser"):
             if not extra_fields.setdefault(flag, True):
                 raise ValueError(f"{flag} must be True")
@@ -28,6 +32,8 @@ class UserManager(BaseUserManager):
 
 
 class User(AbstractBaseUser, PermissionsMixin, SkilledProfile):
+    """Участник платформы с профилем и избранными проектами."""
+
     id = models.AutoField(primary_key=True)
     email = models.EmailField(unique=True)
     name = models.CharField(max_length=124, db_column="first_name")
@@ -51,6 +57,7 @@ class User(AbstractBaseUser, PermissionsMixin, SkilledProfile):
         ordering = ["-date_joined", "-pk"]
 
     def save(self, *args, **kwargs):
+        """Создаёт аватар с инициалом, если аватар отсутствует."""
         if not self.avatar:
             self.avatar = initial_avatar(self.name)
         super().save(*args, **kwargs)

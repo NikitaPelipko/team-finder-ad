@@ -32,12 +32,14 @@ from .serializers import (
 
 
 def validated(serializer_class, request):
+    """Проверяет данные запроса и возвращает значения полей."""
     serializer = serializer_class(data=request.data)
     serializer.is_valid(raise_exception=True)
     return serializer.validated_data
 
 
 def projects_for(user):
+    """Загружает связи проектов и отмечает избранное пользователя."""
     projects = Project.objects.select_related("owner").prefetch_related(
         "skills", "participants"
     )
@@ -50,6 +52,7 @@ def projects_for(user):
 
 @api_view(["POST"])
 def register(request):
+    """Создаёт профиль без автоматического входа."""
     serializer = RegistrationSerializer(data=request.data)
     serializer.is_valid(raise_exception=True)
     return Response(ProfileSerializer(serializer.save()).data, status=201)
@@ -58,6 +61,7 @@ def register(request):
 @api_view(["GET", "PATCH"])
 @permission_classes([IsAuthenticated])
 def me(request):
+    """Возвращает или обновляет профиль текущего пользователя."""
     if request.method == "PATCH":
         form = ProfileEditSerializer(
             request.user, data=request.data, partial=True
@@ -76,6 +80,7 @@ def me(request):
 
 
 def set_password(user, password):
+    """Проверяет и сохраняет новый пароль по правилам Django."""
     form = SetPasswordForm(
         user, {"new_password1": password, "new_password2": password}
     )
@@ -87,6 +92,7 @@ def set_password(user, password):
 @api_view(["POST"])
 @permission_classes([IsAuthenticated])
 def password(request):
+    """Меняет пароль после проверки текущего пароля."""
     data = validated(PasswordChange, request)
     if not request.user.check_password(data["old_password"]):
         raise ValidationError({"old_password": "Неверный текущий пароль."})
@@ -95,10 +101,13 @@ def password(request):
 
 
 class Users(viewsets.ReadOnlyModelViewSet):
+    """Публичный каталог и профили активных пользователей."""
+
     serializer_class = ProfileSerializer
     lookup_value_converter = "int"
 
     def get_queryset(self):
+        """Применяет персональные фильтры только после входа."""
         people = User.objects.filter(is_active=True).prefetch_related("skills")
         if self.action != "list":
             return people
@@ -115,6 +124,7 @@ class Users(viewsets.ReadOnlyModelViewSet):
         return people.distinct().order_by("-pk")
 
     def retrieve(self, request, *args, **kwargs):
+        """Дополняет профиль списком проектов пользователя."""
         user = self.get_object()
         projects = projects_for(request.user).filter(owner=user)
         return Response(
@@ -132,16 +142,20 @@ class Projects(
     mixins.DestroyModelMixin,
     viewsets.GenericViewSet,
 ):
+    """Каталог проектов и действия авторов и участников."""
+
     serializer_class = ProjectSerializer
     permission_classes = [IsAuthenticatedOrReadOnly]
     lookup_value_converter = "int"
 
     def get_serializer_class(self):
+        """Выбирает подробный ответ для просмотра и правки проекта."""
         if self.action in {"retrieve", "partial_update"}:
             return ProjectDetailSerializer
         return ProjectSerializer
 
     def get_queryset(self):
+        """Фильтрует проекты по навыку только при запросе списка."""
         projects = projects_for(self.request.user)
         if self.action != "list":
             return projects
@@ -151,9 +165,11 @@ class Projects(
         )
 
     def perform_create(self, serializer):
+        """Назначает автором проекта текущего пользователя."""
         serializer.save(owner=self.request.user)
 
     def partial_update(self, request, pk):
+        """Проверяет авторство или право на изменение проекта."""
         project = self.get_object()
         if project.owner_id != request.user.pk and not request.user.has_perm(
             "projects.change_project"
@@ -167,6 +183,7 @@ class Projects(
         return Response(serializer.data)
 
     def perform_destroy(self, instance):
+        """Проверяет право на удаление проекта."""
         if not self.request.user.has_perm("projects.delete_project"):
             raise PermissionDenied()
         instance.delete()
@@ -174,6 +191,7 @@ class Projects(
     @action(detail=True, methods=["post"])
     @transaction.atomic
     def complete(self, request, pk):
+        """Закрывает открытый проект по запросу автора."""
         project = get_object_or_404(Project.objects.select_for_update(), pk=pk)
         if project.owner_id != request.user.pk:
             raise PermissionDenied("Завершить проект может только автор.")
@@ -186,6 +204,7 @@ class Projects(
     @action(detail=True, methods=["post"], url_path="toggle-favorite")
     @transaction.atomic
     def toggle_favorite(self, request, pk):
+        """Добавляет проект в избранное или убирает его оттуда."""
         project = get_object_or_404(Project.objects.select_for_update(), pk=pk)
         favorites = request.user.favorites
         favorited = not favorites.filter(pk=pk).exists()
@@ -198,6 +217,7 @@ class Projects(
     @action(detail=True, methods=["post"], url_path="toggle-participate")
     @transaction.atomic
     def toggle_participate(self, request, pk):
+        """Меняет участие в проекте. После закрытия доступен лишь выход."""
         user = request.user
         item = get_object_or_404(Project.objects.select_for_update(), pk=pk)
         if item.owner_id == user.pk:
@@ -215,17 +235,23 @@ class Projects(
 
 
 class Favorites(mixins.ListModelMixin, viewsets.GenericViewSet):
+    """Избранные проекты текущего пользователя."""
+
     permission_classes = [IsAuthenticated]
     serializer_class = ProjectSerializer
 
     def get_queryset(self):
+        """Выбирает проекты, которые пользователь отметил сердечком."""
         return projects_for(self.request.user).filter(
             interested_users=self.request.user
         )
 
 
 class Skills(viewsets.ViewSet):
+    """Справочник навыков для поиска и автодополнения."""
+
     def list(self, request):
+        """По запросу q возвращает до десяти совпадений."""
         items = Skill.objects.all()
         if "q" in request.query_params:
             items = items.filter(name__icontains=request.query_params["q"])[
@@ -235,6 +261,7 @@ class Skills(viewsets.ViewSet):
 
 
 def skill_owner(request, pk):
+    """Возвращает свой профиль или проект после проверки авторства."""
     target = request.user if pk is None else get_object_or_404(Project, pk=pk)
     if pk is not None and target.owner_id != request.user.pk:
         raise PermissionDenied()
@@ -245,6 +272,7 @@ def skill_owner(request, pk):
 @permission_classes([IsAuthenticated])
 @transaction.atomic
 def add_skill(request, pk=None):
+    """Добавляет навык в профиль или проект."""
     target = skill_owner(request, pk)
     item = resolve_skill(validated(SkillInput, request)["name"])
     target.skills.add(item)
@@ -254,11 +282,13 @@ def add_skill(request, pk=None):
 @api_view(["DELETE"])
 @permission_classes([IsAuthenticated])
 def remove_skill(request, skill_id, pk=None):
+    """Убирает навык из профиля или проекта, сохраняя его в справочнике."""
     skill_owner(request, pk).skills.remove(skill_id)
     return Response(status=204)
 
 
 def managed_user(request, pk, permission):
+    """Проверяет право управлять выбранной учётной записью."""
     if not request.user.has_perm("avatars." + permission):
         raise PermissionDenied()
     target = get_object_or_404(User, pk=pk)
@@ -273,27 +303,33 @@ def managed_user(request, pk, permission):
 
 
 class Accounts(mixins.ListModelMixin, viewsets.GenericViewSet):
+    """Администрирование учётных записей, включая заблокированные."""
+
     permission_classes = [IsAuthenticated]
     serializer_class = ManagedAccountSerializer
     lookup_value_converter = "int"
 
     def get_queryset(self):
+        """Проверяет право на просмотр всех учётных записей."""
         if not self.request.user.has_perm("avatars.view_user"):
             raise PermissionDenied()
         return User.objects.prefetch_related("skills")
 
     def partial_update(self, request, pk):
+        """Блокирует или разблокирует учётную запись."""
         user = managed_user(request, pk, "change_user")
         user.is_active = validated(AccountStatus, request)["is_active"]
         user.save(update_fields=["is_active"])
         return Response(status=204)
 
     def destroy(self, request, pk):
+        """Удаляет учётную запись после проверки прав."""
         managed_user(request, pk, "delete_user").delete()
         return Response(status=204)
 
     @action(detail=True, methods=["post"], url_path="password")
     def reset_password(self, request, pk):
+        """Устанавливает новый пароль без ввода старого."""
         user = managed_user(request, pk, "change_user")
         set_password(user, validated(NewPassword, request)["new_password"])
         return Response(status=204)

@@ -7,6 +7,7 @@ from .models import User
 
 @require_safe
 def avatar_image(request, user_id):
+    """Отдаёт аватар пользователя потоком из хранилища."""
     user = get_object_or_404(User, pk=user_id)
     try:
         image = user.avatar.open("rb")
