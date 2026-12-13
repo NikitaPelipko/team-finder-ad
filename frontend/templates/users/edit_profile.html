@@ -11,7 +11,8 @@
 {% block content %}
 <div class="profile-edit-container">
     <h2 class="form-title">Редактирование профиля</h2>
-    <form method="post" enctype="multipart/form-data" class="profile-edit-form">
+    <form method="post" action="{% url 'api:me' %}" enctype="multipart/form-data" class="profile-edit-form"
+          data-api data-method="PATCH" data-profile data-redirect="{% url 'users:profile' request.user.pk %}">
         {% csrf_token %}
 
         <div class="avatar-upload">
@@ -19,51 +20,51 @@
                 {% if user.avatar %}
                     <img src="{{ user.avatar.url }}" alt="Аватар">
                 {% else %}
-                    <img src="{% static 'images/default-avatar.png' %}" alt="Аватар по умолчанию">
+                    {% include 'images/default-avatar.html' only %}
                 {% endif %}
                 <div class="overlay">
                     <button type="button" onclick="document.getElementById('id_avatar').click()">Заменить</button>
                 </div>
             </div>
-            {{ form.avatar }}
+            <input type="file" id="id_avatar" name="avatar" accept="image/*">
         </div>
 
         <div class="form-row">
             <div class="form-field">
-                {{ form.name.label_tag }}
-                {{ form.name }}
+                <label for="id_name">Имя</label>
+                <input id="id_name" name="name" type="text" maxlength="124" value="{{ request.user.name }}" required>
             </div>
             <div class="form-field">
-                {{ form.surname.label_tag }}
-                {{ form.surname }}
+                <label for="id_surname">Фамилия</label>
+                <input id="id_surname" name="surname" type="text" maxlength="124" value="{{ request.user.surname }}" required>
             </div>
         </div>
 
         <div class="form-field">
-            {{ form.about.label_tag }}
-            {{ form.about }}
+            <label for="id_about">О себе</label>
+                <textarea id="id_about" name="about" rows="3" maxlength="256">{{ request.user.about }}</textarea>
         </div>
 
         <div class="form-row">
             <div class="form-field">
-                {{ form.phone.label_tag }}
-                {{ form.phone }}
+                <label for="id_phone">Телефон</label>
+                <input id="id_phone" name="phone" type="tel" maxlength="12" value="{{ request.user.phone }}">
             </div>
             <div class="form-field">
-                {{ form.github_url.label_tag }}
-                {{ form.github_url }}
+                <label for="id_github_url">GitHub</label>
+                <input id="id_github_url" name="github_url" type="url" maxlength="200" value="{{ request.user.github_url }}">
             </div>
         </div>
 
-        {% if form.errors %}
-        <div class="form-errors">
-            {% for field, errors in form.errors.items %}
-                {% for error in errors %}
-                    <p>{{ error }}</p>
-                {% endfor %}
-            {% endfor %}
-        </div>
-        {% endif %}
+        <div class="form-field"><label for="id_email">Email</label>
+                <input id="id_email" name="email" type="email" maxlength="254" value="{{ request.user.email }}" required></div>
+        <fieldset id="skills" class="skill-editor">
+            <legend>Навыки</legend>
+            <label for="id_skill_names">Технологии через запятую</label>
+            <input id="id_skill_names" name="skill_names" value="{{ skill_names }}">
+            <datalist id="known-skills">{% for skill in suggestions %}<option value="{{ skill.name }}"></option>{% endfor %}</datalist>
+        </fieldset>
+        <p data-api-error role="alert" hidden></p>
 
         <div class="form-actions">
             <a href="/users/{{ user.id }}" class="cancel-button">Отмена</a>

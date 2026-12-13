@@ -10,17 +10,15 @@
 {% block content %}
 <div class="auth-card">
     <h2>Регистрация</h2>
-    <form method="post">
+    <form method="post" action="{% url 'api:register' %}" data-api data-redirect="{% url 'users:login' %}">
         {% csrf_token %}
         <div class="name-fields">
-            <div>{{ form.name.label_tag }} {{ form.name }}</div>
-            <div>{{ form.surname.label_tag }} {{ form.surname }}</div>
+            <div><label for="name">Имя</label><input id="name" name="name" maxlength="124" autocomplete="given-name" required></div>
+            <div><label for="surname">Фамилия</label><input id="surname" name="surname" maxlength="124" autocomplete="family-name" required></div>
         </div>
-        {{ form.email.label_tag }} {{ form.email }}
-        {{ form.password.label_tag }} {{ form.password }}
-        {% for error in form.errors.values %}
-        <p style="color: red;">{{error}}</p>
-        {% endfor %}
+        <label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" required>
+        <label for="password">Пароль</label><input id="password" name="password" type="password" autocomplete="new-password" required>
+        <p data-api-error role="alert" hidden></p>
         <button type="submit">Зарегистрироваться</button>
     </form>
     <p class="auth-link">Уже есть аккаунт? <a href="{% url 'users:login' %}">Войти</a></p>

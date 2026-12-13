@@ -1,0 +1,10 @@
+{% if request.user.is_authenticated %}
+<form method="post" data-api data-empty action="{% url 'api:favorite' project.pk %}">
+    {% csrf_token %}
+    {% if project in request.user.favorites.all %}
+    <button class="project-fav-icon favorite" name="state" value="remove" data-method="DELETE" aria-label="Убрать из избранного" aria-pressed="true">{% include 'includes/svg/heart.html' %}</button>
+    {% else %}
+    <button class="project-fav-icon not-favorite" name="state" value="add" data-method="PUT" aria-label="Добавить в избранное" aria-pressed="false">{% include 'includes/svg/heart.html' %}</button>
+    {% endif %}
+</form>
+{% endif %}

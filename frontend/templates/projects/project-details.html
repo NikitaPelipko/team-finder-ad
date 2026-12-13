@@ -17,7 +17,7 @@
                     {% if project.owner.avatar %}
                         <img src="{{ project.owner.avatar.url }}" alt="Аватар автора" class="project-author-avatar">
                     {% else %}
-                        <img src="{% static 'images/default-avatar.png' %}" alt="Аватар по умолчанию" class="project-author-avatar">
+                        {% include 'images/default-avatar.html' with avatar_class='project-author-avatar' only %}
                     {% endif %}
                     <div class="project-meta">
                         <span class="project-author">{{ project.owner.name }} {{ project.owner.surname }}</span>
@@ -50,19 +50,13 @@
                 {% endif %}
         </div>
         <div class="project-actions">
-            {% if user.is_authenticated %}
-            <button
-                    class="black-button project-fav-icon {% if project in user.favorites.all %}favorite{% else %}not-favorite{% endif %}"
-                    data-project-id="{{ project.id }}"
-                    data-fav="{% if project in user.favorites.all %}true{% else %}false{% endif %}"
-                    title="Добавить в избранное"
-            >
-                {% include 'includes/svg/heart.html' %}
-            </button>
+            {% include 'includes/favorite.html' %}
+            {% if not request.user.is_authenticated %}
+            <a class="black-button" href="{% url 'users:login' %}?next={{ request.path|urlencode }}">Войти, чтобы добавить в избранное</a>
             {% endif %}
             <a href="#"
                class="black-button black-button-share share-button"
-               data-url="/projects/{{ project.id }}">
+               aria-label="Поделиться проектом" data-url="/projects/{{ project.id }}">
                 {% include 'includes/svg/share.html' %}
             </a>
             {% if user.id == project.owner.id %}
@@ -71,24 +65,17 @@
                     Редактировать
                 </a>
                 {% if project.status == "open" %}
-                    <button class="black-button" id="complete-project-btn" data-id="{{ project.id }}">
-                        Завершить проект
-                    </button>
+                    <form method="post" action="{% url 'api:project-detail' project.pk %}" data-api data-method="PATCH">{% csrf_token %}<input type="hidden" name="status" value="closed"><button class="black-button">Завершить проект</button></form>
                 {% endif %}
             {% else %}
                 {% if user.is_authenticated %}
-                    <button id="participate-btn" class="black-button"
-                            data-project="{{ project.id }}"
-                            data-user-id="{{ request.user.id }}"
-                            data-user-name="{{ request.user.name }} {{ request.user.surname }}"
-                            data-user-avatar="{% if request.user.avatar %}{{ request.user.avatar.url }}{% else %}{% static 'images/default-avatar.png' %}{% endif %}"
-                    >
+                    <form method="post" action="{% url 'api:project-participation' project.pk %}" data-api data-empty>{% csrf_token %}
                         {% if request.user in project.participants.all %}
-                            Отказаться от участия
-                        {% else %}
-                            Участвовать
+                        <button class="black-button" name="state" value="leave" data-method="DELETE">Отказаться от участия</button>
+                        {% elif project.status == "open" %}
+                        <button class="black-button" name="state" value="join" data-method="PUT">Присоединиться к проекту</button>
                         {% endif %}
-                    </button>
+                    </form>
                 {% endif %}
             {% endif %}
         </div>
@@ -104,7 +91,7 @@
                 {% if member.avatar %}
                     <img src="{{ member.avatar.url }}" alt="Аватар" class="participant-avatar">
                 {% else %}
-                    <img src="{% static 'images/default-avatar.png' %}" alt="Аватар по умолчанию" class="participant-avatar">
+                    {% include 'images/default-avatar.html' with avatar_class='participant-avatar' only %}
                 {% endif %}
                 <div class="participant-info">
                     <span class="participant-name">{{ member.name }} {{ member.surname }}</span>
@@ -119,7 +106,7 @@
         {% endfor %}
         </div>
     </div>
-    {% include 'includes/project-fav-toggle.js' %}
+    
 </div>
 {% endblock %}
 {% endwith %}

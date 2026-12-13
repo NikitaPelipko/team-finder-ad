@@ -12,38 +12,27 @@
 {% block content %}
 <div class="project-create-container">
   <h2 class="form-title">{% if is_edit %}Редактирование проекта{% else %}Создание проекта{% endif %}</h2>
-  <form method="post" class="project-create-form">
+  <form method="post" class="project-create-form" data-api data-project
+        {% if is_edit %}action="{% url 'api:project-detail' project.pk %}" data-method="PATCH"{% else %}action="{% url 'api:project-list' %}"{% endif %}>
     {% csrf_token %}
 
     <div class="form-field">
-      {{ form.name.label_tag }}
-      {{ form.name }}
+      <label for="project-name">Название</label><input id="project-name" name="name" maxlength="200" value="{{ project.name }}" required>
     </div>
 
     <div class="form-field">
-      {{ form.description.label_tag }}
-      {{ form.description }}
+      <label for="description">Описание</label><textarea id="description" name="description" rows="5">{{ project.description }}</textarea>
     </div>
 
     <div class="form-field">
-      {{ form.github_url.label_tag }}
-      {{ form.github_url }}
+      <label for="github">Ссылка на GitHub</label><input id="github" name="github_url" type="url" maxlength="200" value="{{ project.github_url }}">
     </div>
 
     <div class="form-field">
-      {{ form.status.label_tag }}
-      {{ form.status }}
+      <label for="status">Статус</label><select id="status" name="status"><option value="open">Открыт</option><option value="closed" {% if project.status == "closed" %}selected{% endif %}>Закрыт</option></select>
     </div>
 
-    {% if form.errors %}
-    <div class="form-errors">
-      {% for field, errors in form.errors.items %}
-      {% for error in errors %}
-      <p>{{ error }}</p>
-      {% endfor %}
-      {% endfor %}
-    </div>
-    {% endif %}
+    <p data-api-error role="alert" hidden></p>
 
     <div class="form-actions">
       <a href="/" class="cancel-button">Отмена</a>
