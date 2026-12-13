@@ -1,0 +1,250 @@
+from django.contrib.auth.forms import SetPasswordForm
+from django.db import transaction
+from django.db.models import Exists, OuterRef
+from django.shortcuts import get_object_or_404
+from rest_framework import mixins, viewsets
+from rest_framework.decorators import action, api_view, permission_classes
+from rest_framework.exceptions import PermissionDenied, ValidationError
+from rest_framework.permissions import IsAuthenticated, IsAuthenticatedOrReadOnly
+from rest_framework.response import Response
+
+from projects.models import Project, Skill
+from users.models import User
+from users.filters import DIRECTORY_FILTERS
+from .serializers import (
+    AccountStatus, ManagedAccountSerializer, NewPassword, PasswordChange, ProfileEditSerializer,
+    ProfileSerializer, ProjectDetailSerializer, ProjectSerializer, RegistrationSerializer, SkillInput,
+    SkillSerializer, resolve_skill,
+)
+
+
+def validated(serializer_class, request):
+    serializer = serializer_class(data=request.data)
+    serializer.is_valid(raise_exception=True)
+    return serializer.validated_data
+
+
+def projects_for(user):
+    projects = Project.objects.select_related("owner").prefetch_related("skills", "participants")
+    if user.is_authenticated:
+        projects = projects.annotate(is_favorite=Exists(user.favorites.filter(pk=OuterRef("pk"))))
+    return projects
+
+
+@api_view(["POST"])
+def register(request):
+    serializer = RegistrationSerializer(data=request.data)
+    serializer.is_valid(raise_exception=True)
+    return Response(ProfileSerializer(serializer.save()).data, status=201)
+
+
+@api_view(["GET", "PATCH"])
+@permission_classes([IsAuthenticated])
+def me(request):
+    if request.method == "PATCH":
+        form = ProfileEditSerializer(request.user, data=request.data, partial=True)
+        form.is_valid(raise_exception=True)
+        form.save()
+    return Response({
+        **ProfileSerializer(request.user).data,
+        "can_admin": request.user.is_staff,
+        "can_edit_projects": request.user.has_perm("projects.change_project"),
+    })
+
+
+def set_password(user, password):
+    form = SetPasswordForm(user, {"new_password1": password, "new_password2": password})
+    if not form.is_valid():
+        raise ValidationError(form.errors)
+    form.save()
+
+
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+def password(request):
+    data = validated(PasswordChange, request)
+    if not request.user.check_password(data["old_password"]):
+        raise ValidationError({"old_password": "Неверный текущий пароль."})
+    set_password(request.user, data["new_password"])
+    return Response(status=204)
+
+
+class Users(viewsets.ReadOnlyModelViewSet):
+    serializer_class = ProfileSerializer
+    lookup_value_converter = "int"
+
+    def get_queryset(self):
+        people = User.objects.filter(is_active=True).prefetch_related("skills")
+        if self.action != "list":
+            return people
+        selected = self.request.query_params.get("filter")
+        if selected and self.request.user.is_authenticated:
+            if selected not in DIRECTORY_FILTERS:
+                raise ValidationError({"filter": "Неизвестный фильтр."})
+            people = people.filter(**{DIRECTORY_FILTERS[selected]: self.request.user})
+        skill = self.request.query_params.get("skill")
+        if skill:
+            people = people.filter(skills__name__iexact=skill)
+        return people.distinct().order_by("-pk")
+
+
+    def retrieve(self, request, *args, **kwargs):
+        user = self.get_object()
+        projects = projects_for(request.user).filter(owner=user)
+        return Response({**self.get_serializer(user).data,
+                         "owned_projects": ProjectSerializer(projects, many=True).data})
+
+
+class Projects(mixins.ListModelMixin, mixins.CreateModelMixin, mixins.RetrieveModelMixin,
+               mixins.DestroyModelMixin, viewsets.GenericViewSet):
+    serializer_class = ProjectSerializer
+    permission_classes = [IsAuthenticatedOrReadOnly]
+    lookup_value_converter = "int"
+
+    def get_serializer_class(self):
+        if self.action in {"retrieve", "partial_update"}:
+            return ProjectDetailSerializer
+        return ProjectSerializer
+
+    def get_queryset(self):
+        projects = projects_for(self.request.user)
+        if self.action != "list":
+            return projects
+        skill = self.request.query_params.get("skill")
+        return projects.filter(skills__name__iexact=skill) if skill else projects
+
+    def perform_create(self, serializer):
+        serializer.save(owner=self.request.user)
+
+
+    def partial_update(self, request, pk):
+        project = self.get_object()
+        if project.owner_id != request.user.pk and not request.user.has_perm("projects.change_project"):
+            raise PermissionDenied()
+        serializer = self.get_serializer(project, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(serializer.data)
+
+    def perform_destroy(self, instance):
+        if not self.request.user.has_perm("projects.delete_project"):
+            raise PermissionDenied()
+        instance.delete()
+
+    @action(detail=True, methods=["post"])
+    @transaction.atomic
+    def complete(self, request, pk):
+        project = get_object_or_404(Project.objects.select_for_update(), pk=pk)
+        if project.owner_id != request.user.pk:
+            raise PermissionDenied("Завершить проект может только автор.")
+        if project.status != Project.Status.OPEN:
+            return Response({"detail": "Проект уже завершён."}, status=409)
+        project.status = Project.Status.CLOSED
+        project.save(update_fields=["status"])
+        return Response({"status": "ok", "project_status": project.status})
+
+    @action(detail=True, methods=["post"], url_path="toggle-favorite")
+    @transaction.atomic
+    def toggle_favorite(self, request, pk):
+        project = get_object_or_404(Project.objects.select_for_update(), pk=pk)
+        favorites = request.user.favorites
+        favorited = not favorites.filter(pk=pk).exists()
+        if favorited:
+            favorites.add(project)
+        else:
+            favorites.remove(project)
+        return Response({"status": "ok", "favorited": favorited})
+
+    @action(detail=True, methods=["post"], url_path="toggle-participate")
+    @transaction.atomic
+    def toggle_participate(self, request, pk):
+        user = request.user
+        item = get_object_or_404(Project.objects.select_for_update(), pk=pk)
+        if item.owner_id == user.pk:
+            raise PermissionDenied("Вы автор проекта.")
+        participating = not item.participants.filter(pk=user.pk).exists()
+        if participating:
+            if item.status == Project.Status.CLOSED:
+                return Response({"detail": "Приём участников завершён."}, status=409)
+            item.participants.add(user)
+        else:
+            item.participants.remove(user)
+        return Response({"status": "ok", "participating": participating})
+
+
+class Favorites(mixins.ListModelMixin, viewsets.GenericViewSet):
+    permission_classes = [IsAuthenticated]
+    serializer_class = ProjectSerializer
+
+    def get_queryset(self):
+        return projects_for(self.request.user).filter(interested_users=self.request.user)
+
+
+class Skills(viewsets.ViewSet):
+    def list(self, request):
+        items = Skill.objects.all()
+        if "q" in request.query_params:
+            items = items.filter(name__icontains=request.query_params["q"])[:10]
+        return Response(SkillSerializer(items, many=True).data)
+
+
+def skill_owner(request, pk):
+    target = request.user if pk is None else get_object_or_404(Project, pk=pk)
+    if pk is not None and target.owner_id != request.user.pk:
+        raise PermissionDenied()
+    return target
+
+
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+@transaction.atomic
+def add_skill(request, pk=None):
+    target = skill_owner(request, pk)
+    item = resolve_skill(validated(SkillInput, request)["name"])
+    target.skills.add(item)
+    return Response(SkillSerializer(item).data)
+
+
+@api_view(["DELETE"])
+@permission_classes([IsAuthenticated])
+def remove_skill(request, skill_id, pk=None):
+    skill_owner(request, pk).skills.remove(skill_id)
+    return Response(status=204)
+
+
+def managed_user(request, pk, permission):
+    if not request.user.has_perm("avatars." + permission):
+        raise PermissionDenied()
+    target = get_object_or_404(User, pk=pk)
+    if not request.user.is_superuser and (target.is_staff or target.is_superuser or
+            target.groups.exists() or target.user_permissions.exists()):
+        raise PermissionDenied()
+    return target
+
+
+class Accounts(mixins.ListModelMixin, viewsets.GenericViewSet):
+    permission_classes = [IsAuthenticated]
+    serializer_class = ManagedAccountSerializer
+    lookup_value_converter = "int"
+
+    def get_queryset(self):
+        if not self.request.user.has_perm("avatars.view_user"):
+            raise PermissionDenied()
+        return User.objects.prefetch_related("skills")
+
+
+    def partial_update(self, request, pk):
+        user = managed_user(request, pk, "change_user")
+        user.is_active = validated(AccountStatus, request)["is_active"]
+        user.save(update_fields=["is_active"])
+        return Response(status=204)
+
+    def destroy(self, request, pk):
+        managed_user(request, pk, "delete_user").delete()
+        return Response(status=204)
+
+    @action(detail=True, methods=["post"], url_path="password")
+    def reset_password(self, request, pk):
+        user = managed_user(request, pk, "change_user")
+        set_password(user, validated(NewPassword, request)["new_password"])
+        return Response(status=204)
