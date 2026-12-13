@@ -12,6 +12,7 @@ FRONTEND_DIR = PROJECT_DIR / "frontend"
 SECRET_KEY = config("DJANGO_SECRET_KEY")
 
 DEBUG = config("DJANGO_DEBUG", default=False, cast=bool)
+SEED_DEMO_DATA = config("SEED_DEMO_DATA", default=False, cast=bool)
 
 ALLOWED_HOSTS = config(
     "DJANGO_ALLOWED_HOSTS", default="localhost,127.0.0.1,[::1]", cast=Csv()
