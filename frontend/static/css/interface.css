@@ -1,0 +1,46 @@
+@font-face {
+  font-family: TeamFinder;
+  src: url("../fonts/Neue_Haas_Grotesk_Display_Pro_75_Bold.otf") format("opentype");
+  font-weight: 700;
+  font-display: swap;
+}
+*, *::before, *::after { box-sizing: border-box; }
+h1, h2, h3, .logo-link, .project-title { font-family: TeamFinder, "Segoe UI", sans-serif; }
+:focus-visible { outline: 3px solid #375fa0; outline-offset: 3px; }
+.project-container, .profile-container { overflow-wrap: anywhere; }
+.project-title { height: auto; line-height: 1.15; }
+.projects-grid .project-card, .participants-grid .participant-card {
+  width: 100%; height: auto; min-height: 190px;
+}
+.projects-grid .project-card p { height: auto; margin: 12px 0 20px; }
+.participants-grid .participant-info { height: auto; margin: 5px 0 16px; }
+.projects-grid .empty-project-card { grid-column: 1 / -1; width: 100%; }
+.project-actions, .profile-actions, .form-actions, .pagination { flex-wrap: wrap; }
+.project-card-footer, .participant-card-footer { margin-top: auto; }
+.skill-editor, .profile-skills { margin: 20px 0; padding: 16px; border: 1px solid #d5d9de; border-radius: 12px; }
+.skill-editor label { display: block; margin-bottom: 6px; }
+.skill-editor input:not([type=hidden]) { max-width: 100%; padding: 8px; margin-right: 8px; }
+.skill-chips { display: flex; gap: 8px; flex-wrap: wrap; padding: 0; list-style: none; }
+.skill-chips li { padding: 5px 12px; background: #e9eef1; border-radius: 18px; }
+.skill-chips button { margin-left: 8px; }
+.profile-skills a { text-decoration: underline; }
+.share-notice { position: fixed; top: 16px; right: 16px; z-index: 200; display: flex; gap: 10px; align-items: center; max-width: calc(100vw - 32px); padding: 14px; background: white; border: 1px solid #ccd1d9; border-radius: 12px; box-shadow: 0 4px 20px #0002; }
+.share-notice input { min-width: 0; }
+@media (max-width: 850px) {
+  .projects-grid, .participants-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .header-content { flex-wrap: wrap; gap: 8px; }
+  .main-nav { flex-wrap: wrap; }
+}
+@media (max-width: 640px) {
+  .header-content { display: flex; justify-content: space-between; }
+  .main-nav { order: 3; width: 100%; justify-content: flex-start; gap: 4px; }
+  .user-actions { gap: 4px; }
+  .site-header .container { padding: 10px; }
+  .projects-grid, .participants-grid, .collapsed-project-grid { grid-template-columns: minmax(0, 1fr); }
+  .profile-header, .profile-info, .form-row, .name-fields, .project-header { flex-direction: column; align-items: flex-start; }
+  .profile-actions, .profile-details, .profile-info, .project-card, .collapsed-project-card, .form-field { min-width: 0; max-width: 100%; }
+  .profile-contacts { flex-wrap: wrap; }
+  .project-description { max-width: 100%; }
+  .profile-edit-container, .auth-card, .project-create-container { max-width: calc(100% - 24px); }
+  .empty-project-card { width: 100%; padding: 20px; }
+}

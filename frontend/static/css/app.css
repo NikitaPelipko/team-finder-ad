@@ -1,0 +1,70 @@
+.app-nav, .app-nav nav, .person-link, .person-heading,
+.inline-actions, .filter-form, .page-links {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.app-nav {
+  max-width: 1300px;
+  min-height: 60px;
+  margin: auto;
+  padding: 10px 20px;
+  justify-content: space-between;
+}
+.app-nav a:hover, .person-link:hover, .project-card h3 a:hover { text-decoration: underline; }
+.account-menu { position: relative; }
+.account-menu summary { cursor: pointer; }
+.account-menu summary img { vertical-align: middle; }
+.account-menu[open] {
+  padding: 10px;
+  border: 1px solid #d5d9de;
+  border-radius: 8px;
+  background: white;
+}
+.account-menu a { display: block; margin: 8px 0; }
+.editor, .detail {
+  max-width: 760px;
+  padding: clamp(16px, 4vw, 32px);
+  border: 1px solid #d5d9de;
+  border-radius: 12px;
+  background: white;
+}
+.editor { display: grid; gap: 16px; }
+.editor label, .filter-form label { display: grid; gap: 5px; }
+.editor input, .editor select, .editor textarea, .filter-form input, .filter-form select {
+  min-width: 0;
+  max-width: 100%;
+  padding: 8px;
+  border: 1px solid #b9c2cf;
+  border-radius: 6px;
+  font: inherit;
+}
+.editor button { justify-self: start; }
+.filter-form { align-items: end; margin: 20px 0; }
+.page-links, .inline-actions, .skill-panel { margin-block: 16px; }
+.person-heading .avatar { width: 64px; height: 64px; }
+.participant-card .avatar { display: block; width: 48px; height: 48px; margin: 0 auto 8px; }
+.people-list { list-style: none; padding: 0; }
+.people-list li { margin-block: 8px; }
+.icon-action {
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid #d5d9de;
+  border-radius: 50%;
+}
+.icon-action:hover { background: #f0f3f6; }
+.icon-action svg { width: 21px; height: 21px; margin: 0; stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
+.share-button svg { fill: none; }
+.favorite svg { fill: #d82c52; stroke: #d82c52; }
+.participant-card summary { cursor: pointer; }
+.participant-card details { overflow-wrap: anywhere; }
+.participant-card details a { display: block; margin-top: 8px; text-decoration: underline; }
+.multiline { white-space: pre-wrap; }
+.form-error { color: #a32121; margin: 4px 0; }
+.app-nav a, .detail { overflow-wrap: anywhere; }
+@media (max-width: 640px) {
+  .app-nav > nav { gap: 8px; }
+}
