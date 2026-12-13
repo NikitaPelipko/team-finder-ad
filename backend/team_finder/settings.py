@@ -1,3 +1,4 @@
+from datetime import timedelta
 from pathlib import Path
 from decouple import Csv, config
 
@@ -25,11 +26,27 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    "rest_framework",
     "users.apps.UsersConfig",
     "projects",
 ]
 
 AUTH_USER_MODEL = "avatars.User"
+
+REST_FRAMEWORK = {
+    "DEFAULT_AUTHENTICATION_CLASSES": ["rest_framework_simplejwt.authentication.JWTAuthentication"],
+    "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
+    "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
+    "PAGE_SIZE": 12,
+}
+
+SIMPLE_JWT = {
+    "SIGNING_KEY": config("JWT_SIGNING_KEY", default=SECRET_KEY),
+    "ACCESS_TOKEN_LIFETIME": timedelta(seconds=config("JWT_ACCESS_TOKEN_SECONDS", default=300, cast=int)),
+    "REFRESH_TOKEN_LIFETIME": timedelta(seconds=config("JWT_REFRESH_TOKEN_SECONDS", default=86400, cast=int)),
+    "CHECK_REVOKE_TOKEN": True,
+    "TOKEN_REFRESH_SERIALIZER": "api.authentication.ActiveTokenRefreshSerializer",
+}
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
