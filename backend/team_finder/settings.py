@@ -2,14 +2,13 @@ from datetime import timedelta
 from pathlib import Path
 
 from decouple import Csv, config
+from django.core.management.utils import get_random_secret_key
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 PROJECT_DIR = BASE_DIR.parent
 FRONTEND_DIR = PROJECT_DIR / "frontend"
 
-# TODO: Создать и заполнить .env, ориентируясь на .env_example
-
-SECRET_KEY = config("DJANGO_SECRET_KEY")
+SECRET_KEY = config("DJANGO_SECRET_KEY", default="") or get_random_secret_key()
 
 DEBUG = config("DJANGO_DEBUG", default=False, cast=bool)
 SEED_DEMO_DATA = config("SEED_DEMO_DATA", default=False, cast=bool)
@@ -144,7 +143,7 @@ if not DEBUG:
 
 LANGUAGE_CODE = "ru"
 
-TIME_ZONE = "UTC"
+TIME_ZONE = "Europe/Moscow"
 
 USE_I18N = True
 

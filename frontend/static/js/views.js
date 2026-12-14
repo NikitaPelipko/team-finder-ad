@@ -32,7 +32,8 @@ export function favorite(project) {
   </form>`;
 }
 export const tags = skills => `<ul class="skill-chips">${skills.map(skill => `<li>${escape(skill.name)}</li>`).join("")}</ul>`;
-export const date = value => new Intl.DateTimeFormat("ru-RU").format(new Date(value));
+const dateFormat = new Intl.DateTimeFormat("ru-RU", { timeZone: "Europe/Moscow" });
+export const date = value => dateFormat.format(new Date(value));
 
 export function card(project, user) {
   return `<article class="project-card">
