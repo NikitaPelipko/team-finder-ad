@@ -114,7 +114,7 @@ function accountForm(type) {
     const skillNames = user.skills.map(skill => skill.name).join(", ");
     const fields = input("Имя", "name", user.name, 'required maxlength="124"') +
       input("Фамилия", "surname", user.surname, 'required maxlength="124"') +
-      input("Email", "email", user.email, 'type="email" required') +
+      input("Электронная почта", "email", user.email, 'type="email" required') +
       input("Телефон", "phone", user.phone, 'type="tel" maxlength="12"') +
       input("GitHub", "github_url", user.github_url, 'type="url"') +
       `<label>О себе<textarea name="about" maxlength="256">${escape(user.about)}</textarea></label>
@@ -131,7 +131,7 @@ function accountForm(type) {
   }
   const register = type === "register";
   const names = register ? input("Имя", "name", "", 'required maxlength="124"') + input("Фамилия", "surname", "", 'required maxlength="124"') : "";
-  const fields = names + input("Email", "email", "", 'type="email" required autocomplete="username"') +
+  const fields = names + input("Электронная почта", "email", "", 'type="email" required autocomplete="username"') +
     input("Пароль", "password", "", `type="password" required autocomplete="${register ? "new-password" : "current-password"}"`);
   return `<h1>${register ? "Регистрация" : "Вход"}</h1>
     ${form(register ? "/register/" : "/token/", "POST", fields, register ? "Зарегистрироваться" : "Войти", type)}
