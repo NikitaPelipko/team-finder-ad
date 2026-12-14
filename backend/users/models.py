@@ -3,6 +3,11 @@ from django.contrib.auth.models import PermissionsMixin
 from django.db import models
 from django.utils import timezone
 
+from team_finder.constants import (
+    ABOUT_MAX_LENGTH,
+    PHONE_MAX_LENGTH,
+    USER_NAME_MAX_LENGTH,
+)
 from team_finder.models import SkilledProfile
 
 from .fields import AvatarField, avatar_storage, initial_avatar
@@ -15,9 +20,10 @@ class UserManager(BaseUserManager):
         """Проверяет обязательные поля и нормализует email."""
         for field in ("name", "surname", "phone"):
             if not extra_fields.get(field):
-                raise ValueError(f"{field} is required")
+                label = self.model._meta.get_field(field).verbose_name
+                raise ValueError(f"Заполните поле «{label}».")
         if not email:
-            raise ValueError("email is required")
+            raise ValueError("Укажите адрес электронной почты.")
         user = self.model(email=self.normalize_email(email), **extra_fields)
         user.set_password(password)
         user.save(using=self._db)
@@ -27,7 +33,9 @@ class UserManager(BaseUserManager):
         """Создаёт суперпользователя с доступом к админке."""
         for flag in ("is_staff", "is_superuser"):
             if not extra_fields.setdefault(flag, True):
-                raise ValueError(f"{flag} must be True")
+                raise ValueError(
+                    "Суперпользователю нужны все права администратора."
+                )
         return self.create_user(email, password, **extra_fields)
 
 
@@ -35,17 +43,28 @@ class User(AbstractBaseUser, PermissionsMixin, SkilledProfile):
     """Участник платформы с профилем и избранными проектами."""
 
     id = models.AutoField(primary_key=True)
-    email = models.EmailField(unique=True)
-    name = models.CharField(max_length=124, db_column="first_name")
-    surname = models.CharField(max_length=124, db_column="last_name")
-    avatar = AvatarField(upload_to="avatars/", storage=avatar_storage)
-    phone = models.CharField(max_length=12)
-    about = models.TextField(max_length=256, blank=True)
-    is_active = models.BooleanField(default=True)
-    is_staff = models.BooleanField(default=False)
-    date_joined = models.DateTimeField(default=timezone.now)
+    email = models.EmailField("Электронная почта", unique=True)
+    name = models.CharField(
+        "Имя", max_length=USER_NAME_MAX_LENGTH, db_column="first_name"
+    )
+    surname = models.CharField(
+        "Фамилия", max_length=USER_NAME_MAX_LENGTH, db_column="last_name"
+    )
+    avatar = AvatarField(
+        "Аватар", upload_to="avatars/", storage=avatar_storage
+    )
+    phone = models.CharField("Телефон", max_length=PHONE_MAX_LENGTH)
+    about = models.TextField("О себе", max_length=ABOUT_MAX_LENGTH, blank=True)
+    is_active = models.BooleanField("Активен", default=True)
+    is_staff = models.BooleanField("Доступ к админке", default=False)
+    date_joined = models.DateTimeField(
+        "Дата регистрации", default=timezone.now
+    )
     favorites = models.ManyToManyField(
-        "projects.Project", related_name="interested_users", blank=True
+        "projects.Project",
+        verbose_name="Избранные проекты",
+        related_name="interested_users",
+        blank=True,
     )
 
     USERNAME_FIELD = "email"
@@ -53,6 +72,8 @@ class User(AbstractBaseUser, PermissionsMixin, SkilledProfile):
     objects = UserManager()
 
     class Meta:
+        verbose_name = "пользователь"
+        verbose_name_plural = "пользователи"
         db_table = "auth_user"
         ordering = ["-date_joined", "-pk"]
 

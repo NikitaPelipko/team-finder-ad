@@ -1,15 +1,23 @@
 from django.conf import settings
 from django.db import models
 
+from team_finder.constants import (
+    PROJECT_NAME_MAX_LENGTH,
+    SKILL_NAME_MAX_LENGTH,
+)
 from team_finder.models import SkilledProfile
 
 
 class Skill(models.Model):
     """Навык с уникальным названием без учёта регистра."""
 
-    name = models.CharField(max_length=100, unique=True)
+    name = models.CharField(
+        "Название", max_length=SKILL_NAME_MAX_LENGTH, unique=True
+    )
 
     class Meta:
+        verbose_name = "навык"
+        verbose_name_plural = "навыки"
         ordering = ["name"]
         constraints = [
             models.UniqueConstraint(
@@ -28,27 +36,34 @@ class Project(SkilledProfile):
     class Status(models.TextChoices):
         """Состояние набора участников."""
 
-        OPEN = "open", "Open"
-        CLOSED = "closed", "Closed"
+        OPEN = "open", "Открыт"
+        CLOSED = "closed", "Закрыт"
 
-    name = models.CharField(max_length=200)
-    description = models.TextField(blank=True)
+    name = models.CharField("Название", max_length=PROJECT_NAME_MAX_LENGTH)
+    description = models.TextField("Описание", blank=True)
     owner = models.ForeignKey(
         settings.AUTH_USER_MODEL,
+        verbose_name="Автор",
         on_delete=models.CASCADE,
         related_name="owned_projects",
     )
-    created_at = models.DateTimeField(auto_now_add=True)
+    created_at = models.DateTimeField("Дата создания", auto_now_add=True)
     status = models.CharField(
-        max_length=6, choices=Status.choices, default=Status.OPEN
+        "Статус",
+        max_length=max(map(len, Status.values)),
+        choices=Status.choices,
+        default=Status.OPEN,
     )
     participants = models.ManyToManyField(
         settings.AUTH_USER_MODEL,
+        verbose_name="Участники",
         related_name="participated_projects",
         blank=True,
     )
 
     class Meta:
+        verbose_name = "проект"
+        verbose_name_plural = "проекты"
         ordering = ["-created_at", "-pk"]
         constraints = [
             models.CheckConstraint(
