@@ -4,6 +4,7 @@ from django.db import transaction
 from rest_framework import serializers
 
 from projects.models import Project, Skill
+from team_finder.constants import SKILL_NAME_MAX_LENGTH
 from users.models import User
 
 
@@ -80,7 +81,7 @@ class ProjectDetailSerializer(ProjectSerializer):
         user = self.context["request"].user
         participants = instance.participants.all()
         data["is_participant"] = user.is_authenticated and user in participants
-        if instance.owner_id == user.pk:
+        if instance.owner == user:
             data["participants"] = PersonSummary(participants, many=True).data
         return data
 
@@ -96,7 +97,9 @@ class ProfileEditSerializer(ProfileSerializer):
     """Изменения профиля и список навыков по названиям."""
 
     skills = serializers.ListField(
-        child=serializers.CharField(max_length=100, allow_blank=True),
+        child=serializers.CharField(
+            max_length=SKILL_NAME_MAX_LENGTH, allow_blank=True
+        ),
         required=False,
         write_only=True,
     )
@@ -116,7 +119,7 @@ class ProfileEditSerializer(ProfileSerializer):
 class SkillInput(serializers.Serializer):
     """Название навыка для добавления в профиль или проект."""
 
-    name = serializers.CharField(max_length=100)
+    name = serializers.CharField(max_length=SKILL_NAME_MAX_LENGTH)
 
 
 class NewPassword(serializers.Serializer):
@@ -151,11 +154,12 @@ class ManagedAccountSerializer(ProfileSerializer):
 class RegistrationSerializer(serializers.ModelSerializer):
     """Данные для создания учётной записи."""
 
-    password = serializers.CharField(trim_whitespace=False, write_only=True)
-
     class Meta:
         model = User
         fields = ("name", "surname", "email", "password")
+        extra_kwargs = {
+            "password": {"write_only": True, "trim_whitespace": False}
+        }
 
     def validate(self, attrs):
         """Проверяет пароль с учётом данных будущего пользователя."""

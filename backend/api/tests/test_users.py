@@ -1,4 +1,5 @@
 from datetime import timedelta
+from http import HTTPStatus
 from io import BytesIO
 
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -20,8 +21,12 @@ class UserTests(ApiTestCase):
             "/projects/create-project",
         ):
             with self.subTest(page=page):
-                self.assertEqual(self.client.get(page).status_code, 404)
-                self.assertEqual(self.client.post(page).status_code, 404)
+                self.assertEqual(
+                    self.client.get(page).status_code, HTTPStatus.NOT_FOUND
+                )
+                self.assertEqual(
+                    self.client.post(page).status_code, HTTPStatus.NOT_FOUND
+                )
 
     def test_profile_update_deduplicates_skills_and_preserves_url(self):
         self.authorize(self.owner)
@@ -31,7 +36,7 @@ class UserTests(ApiTestCase):
             self.client.patch(
                 "/api/v1/me/", payload, format="json"
             ).status_code,
-            200,
+            HTTPStatus.OK,
         )
         profile = self.client.get(url).data
         self.assertEqual(profile["name"], "Пётр")
@@ -50,12 +55,12 @@ class UserTests(ApiTestCase):
         )
         data = {"avatar": upload, "skills": ""}
         result = self.client.patch("/api/v1/me/", data, format="multipart")
-        self.assertEqual(result.status_code, 200)
+        self.assertEqual(result.status_code, HTTPStatus.OK)
         self.assertEqual(result.data["skills"], [])
         response = self.client.get(result.data["avatar"])
         self.assertEqual(b"".join(response.streaming_content), png.getvalue())
 
-    def test_directory_paginates_by_descending_id(self):
+    def test_directory_paginates_by_registration_date(self):
         self.owner.date_joined = self.member.date_joined + timedelta(days=1)
         self.owner.save(update_fields=["date_joined"])
         User.objects.bulk_create(
@@ -74,8 +79,9 @@ class UserTests(ApiTestCase):
         second = self.client.get("/api/v1/users/?page=2").data["results"]
         self.assertEqual((len(first), len(second)), (12, 1))
         ids = [row["id"] for row in first + second]
-        self.assertEqual(ids, sorted(set(ids), reverse=True))
-        self.assertEqual(ids[-1], self.owner.pk)
+        self.assertEqual(ids[0], self.owner.pk)
+        self.assertEqual(ids[-1], self.member.pk)
+        self.assertEqual(len(set(ids)), 13)
 
     def test_personal_filters_distinguish_favorites_from_participation(self):
         other = User.objects.create_user(
@@ -115,7 +121,8 @@ class UserTests(ApiTestCase):
             )
         self.authorize(self.member)
         self.assertEqual(
-            self.client.get("/api/v1/users/?filter=unknown").status_code, 400
+            self.client.get("/api/v1/users/?filter=unknown").status_code,
+            HTTPStatus.BAD_REQUEST,
         )
 
     def test_skill_suggestions_are_limited_and_user_filter_is_exact(self):

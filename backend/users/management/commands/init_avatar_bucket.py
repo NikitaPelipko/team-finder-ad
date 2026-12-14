@@ -1,3 +1,5 @@
+from http import HTTPStatus
+
 from botocore.exceptions import ClientError
 from django.conf import settings
 from django.core.files.storage import storages
@@ -20,6 +22,9 @@ class Command(BaseCommand):
         try:
             client.head_bucket(Bucket=bucket)
         except ClientError as exc:
-            if exc.response["ResponseMetadata"]["HTTPStatusCode"] != 404:
+            if (
+                exc.response["ResponseMetadata"]["HTTPStatusCode"]
+                != HTTPStatus.NOT_FOUND
+            ):
                 raise
             client.create_bucket(Bucket=bucket)

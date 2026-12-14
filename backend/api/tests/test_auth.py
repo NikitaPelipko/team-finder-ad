@@ -1,8 +1,10 @@
 from datetime import timedelta
+from http import HTTPStatus
 
 from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import AccessToken
 
+from api.serializers import RegistrationSerializer
 from users.models import User
 
 from .base import ApiTestCase
@@ -20,7 +22,7 @@ class AuthenticationTests(ApiTestCase):
         result = self.client.post(
             "/api/v1/register/", self.registration, format="json"
         )
-        self.assertEqual(result.status_code, 201)
+        self.assertEqual(result.status_code, HTTPStatus.CREATED)
         self.assertNotIn("password", result.data)
         user = User.objects.get(email=self.registration["email"])
         self.assertTrue(user.check_password(self.registration["password"]))
@@ -28,7 +30,19 @@ class AuthenticationTests(ApiTestCase):
             self.client.get(result.data["avatar"]).headers["Content-Type"],
             "image/png",
         )
-        self.assertEqual(self.client.get("/api/v1/me/").status_code, 401)
+        self.assertEqual(
+            self.client.get("/api/v1/me/").status_code, HTTPStatus.UNAUTHORIZED
+        )
+
+    def test_registration_password_is_write_only_and_preserves_spaces(self):
+        password = "  LongPass1!  "
+        serializer = RegistrationSerializer(
+            data={**self.registration, "password": password}
+        )
+        serializer.is_valid(raise_exception=True)
+        user = serializer.save()
+        self.assertNotIn("password", serializer.data)
+        self.assertTrue(user.check_password(password))
 
     def test_registration_rejects_duplicate_email_and_missing_fields(self):
         for field in self.registration:
@@ -38,21 +52,21 @@ class AuthenticationTests(ApiTestCase):
                 response = self.client.post(
                     "/api/v1/register/", payload, format="json"
                 )
-                self.assertEqual(response.status_code, 400)
+                self.assertEqual(response.status_code, HTTPStatus.BAD_REQUEST)
                 self.assertIn(field, response.data)
         duplicate = {**self.registration, "email": self.owner.email}
         self.assertEqual(
             self.client.post(
                 "/api/v1/register/", duplicate, format="json"
             ).status_code,
-            400,
+            HTTPStatus.BAD_REQUEST,
         )
 
     def test_login_and_refresh_work_without_session_cookies(self):
         client = APIClient(enforce_csrf_checks=True)
         credentials = {"email": self.owner.email, "password": "test-pass"}
         login = client.post("/api/v1/token/", credentials, format="json")
-        self.assertEqual(login.status_code, 200)
+        self.assertEqual(login.status_code, HTTPStatus.OK)
         self.assertNotIn("sessionid", login.cookies)
         self.assertNotIn("csrftoken", login.cookies)
         renewed = client.post(
@@ -60,7 +74,7 @@ class AuthenticationTests(ApiTestCase):
             {"refresh": login.data["refresh"]},
             format="json",
         )
-        self.assertEqual(renewed.status_code, 200)
+        self.assertEqual(renewed.status_code, HTTPStatus.OK)
         for access in (login.data["access"], renewed.data["access"]):
             client.credentials(HTTP_AUTHORIZATION=f"Bearer {access}")
             self.assertEqual(
@@ -73,11 +87,16 @@ class AuthenticationTests(ApiTestCase):
         expired.set_exp(lifetime=timedelta(seconds=-1))
         for token in (refresh, str(expired)):
             self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {token}")
-            self.assertEqual(self.client.get("/api/v1/me/").status_code, 401)
+            self.assertEqual(
+                self.client.get("/api/v1/me/").status_code,
+                HTTPStatus.UNAUTHORIZED,
+            )
 
     def test_admin_session_cookie_does_not_authenticate_api(self):
         self.client.force_login(self.owner)
-        self.assertEqual(self.client.get("/api/v1/me/").status_code, 401)
+        self.assertEqual(
+            self.client.get("/api/v1/me/").status_code, HTTPStatus.UNAUTHORIZED
+        )
 
     def test_password_change_revokes_both_tokens(self):
         refresh = self.authorize(self.owner)
@@ -86,18 +105,21 @@ class AuthenticationTests(ApiTestCase):
             self.client.post(
                 "/api/v1/me/password/", data, format="json"
             ).status_code,
-            204,
+            HTTPStatus.NO_CONTENT,
         )
-        self.assertEqual(self.client.get("/api/v1/me/").status_code, 401)
+        self.assertEqual(
+            self.client.get("/api/v1/me/").status_code, HTTPStatus.UNAUTHORIZED
+        )
         self.assertEqual(
             self.client.post(
                 "/api/v1/token/refresh/", {"refresh": refresh}
             ).status_code,
-            401,
+            HTTPStatus.UNAUTHORIZED,
         )
         login = {"email": self.owner.email, "password": data["new_password"]}
         self.assertEqual(
-            self.client.post("/api/v1/token/", login).status_code, 200
+            self.client.post("/api/v1/token/", login).status_code,
+            HTTPStatus.OK,
         )
 
     def test_wrong_current_password_leaves_credentials_unchanged(self):
@@ -106,9 +128,11 @@ class AuthenticationTests(ApiTestCase):
         response = self.client.post(
             "/api/v1/me/password/", data, format="json"
         )
-        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.status_code, HTTPStatus.BAD_REQUEST)
         self.assertIn("old_password", response.data)
-        self.assertEqual(self.client.get("/api/v1/me/").status_code, 200)
+        self.assertEqual(
+            self.client.get("/api/v1/me/").status_code, HTTPStatus.OK
+        )
 
     def test_disabled_and_deleted_accounts_lose_access(self):
         for user in (self.owner, self.member):
@@ -118,8 +142,11 @@ class AuthenticationTests(ApiTestCase):
                 user.save(update_fields=["is_active"])
             else:
                 user.delete()
-            self.assertEqual(self.client.get("/api/v1/me/").status_code, 401)
+            self.assertEqual(
+                self.client.get("/api/v1/me/").status_code,
+                HTTPStatus.UNAUTHORIZED,
+            )
             result = self.client.post(
                 "/api/v1/token/refresh/", {"refresh": refresh}
             )
-            self.assertEqual(result.status_code, 401)
+            self.assertEqual(result.status_code, HTTPStatus.UNAUTHORIZED)

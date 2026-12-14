@@ -1,6 +1,8 @@
 from datetime import timedelta
+from http import HTTPStatus
 
 from projects.models import Project
+from team_finder.constants import PROJECT_NAME_MAX_LENGTH
 
 from .base import ApiTestCase
 
@@ -13,25 +15,37 @@ class ProjectTests(ApiTestCase):
         self.url = f"/api/v1/projects/{self.project.pk}/"
 
     def test_guest_can_read_but_cannot_change_projects_or_see_favorites(self):
-        self.assertEqual(self.client.get(self.url).status_code, 200)
+        self.assertEqual(self.client.get(self.url).status_code, HTTPStatus.OK)
         self.assertEqual(
-            self.client.get("/api/v1/me/favorites/").status_code, 401
+            self.client.get("/api/v1/me/favorites/").status_code,
+            HTTPStatus.UNAUTHORIZED,
         )
         self.assertEqual(
             self.client.post("/api/v1/projects/", {"name": "New"}).status_code,
-            401,
+            HTTPStatus.UNAUTHORIZED,
         )
         for action in ("toggle-favorite", "toggle-participate", "complete"):
             with self.subTest(action=action):
                 self.assertEqual(
-                    self.client.post(f"{self.url}{action}/").status_code, 401
+                    self.client.post(f"{self.url}{action}/").status_code,
+                    HTTPStatus.UNAUTHORIZED,
+                )
+
+    def test_status_labels_are_localized_without_changing_api_values(self):
+        for value, label in (("open", "Открыт"), ("closed", "Закрыт")):
+            with self.subTest(value=value):
+                self.project.status = value
+                self.project.save(update_fields=["status"])
+                self.assertEqual(self.project.get_status_display(), label)
+                self.assertEqual(
+                    self.client.get(self.url).data["status"], value
                 )
 
     def test_creation_uses_authenticated_owner(self):
         self.authorize(self.member)
         payload = {"name": "New", "owner": self.owner.pk}
         result = self.client.post("/api/v1/projects/", payload, format="json")
-        self.assertEqual(result.status_code, 201)
+        self.assertEqual(result.status_code, HTTPStatus.CREATED)
         self.assertEqual(result.data["owner"]["id"], self.member.pk)
         self.assertEqual(result.data["status"], "open")
 
@@ -40,14 +54,14 @@ class ProjectTests(ApiTestCase):
         for data in (
             {},
             {"name": " "},
-            {"name": "x" * 201},
+            {"name": "x" * (PROJECT_NAME_MAX_LENGTH + 1)},
             {"name": "New", "status": "draft"},
         ):
             with self.subTest(data=data):
                 result = self.client.post(
                     "/api/v1/projects/", data, format="json"
                 )
-                self.assertEqual(result.status_code, 400)
+                self.assertEqual(result.status_code, HTTPStatus.BAD_REQUEST)
         self.assertEqual(Project.objects.count(), 1)
 
     def test_directory_paginates_all_statuses_by_creation_date(self):
@@ -67,14 +81,17 @@ class ProjectTests(ApiTestCase):
     def test_only_owner_can_edit_without_admin_permissions(self):
         self.authorize(self.member)
         self.assertEqual(
-            self.client.patch(self.url, {"status": "closed"}).status_code, 403
+            self.client.patch(self.url, {"status": "closed"}).status_code,
+            HTTPStatus.FORBIDDEN,
         )
-        self.assertEqual(self.client.delete(self.url).status_code, 403)
+        self.assertEqual(
+            self.client.delete(self.url).status_code, HTTPStatus.FORBIDDEN
+        )
         self.authorize(self.owner)
         response = self.client.patch(
             self.url, {"name": "Updated"}, format="json"
         )
-        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.status_code, HTTPStatus.OK)
         self.project.refresh_from_db()
         self.assertEqual(self.project.name, "Updated")
         self.assertEqual(self.project.status, "open")
@@ -82,13 +99,17 @@ class ProjectTests(ApiTestCase):
     def test_only_owner_can_complete_an_open_project_once(self):
         url = self.url + "complete/"
         self.authorize(self.member)
-        self.assertEqual(self.client.post(url).status_code, 403)
+        self.assertEqual(
+            self.client.post(url).status_code, HTTPStatus.FORBIDDEN
+        )
         self.authorize(self.owner)
         self.assertEqual(
             self.client.post(url).json(),
             {"status": "ok", "project_status": "closed"},
         )
-        self.assertEqual(self.client.post(url).status_code, 409)
+        self.assertEqual(
+            self.client.post(url).status_code, HTTPStatus.CONFLICT
+        )
         self.project.refresh_from_db()
         self.assertEqual(self.project.status, "closed")
 
@@ -118,7 +139,9 @@ class ProjectTests(ApiTestCase):
     def test_members_can_leave_but_not_join_closed_projects(self):
         url = self.url + "toggle-participate/"
         self.authorize(self.owner)
-        self.assertEqual(self.client.post(url).status_code, 403)
+        self.assertEqual(
+            self.client.post(url).status_code, HTTPStatus.FORBIDDEN
+        )
         self.authorize(self.member)
         self.assertEqual(
             self.client.post(url).json(),
@@ -130,7 +153,9 @@ class ProjectTests(ApiTestCase):
             self.client.post(url).json(),
             {"status": "ok", "participating": False},
         )
-        self.assertEqual(self.client.post(url).status_code, 409)
+        self.assertEqual(
+            self.client.post(url).status_code, HTTPStatus.CONFLICT
+        )
         self.assertFalse(self.project.participants.exists())
 
     def test_only_owner_sees_participant_profiles(self):
@@ -156,12 +181,16 @@ class ProjectTests(ApiTestCase):
         skill = self.client.post(url, {"name": "Python"}, format="json").data
         delete_url = f"{url}{skill['id']}/"
         self.authorize(self.member)
-        self.assertEqual(self.client.delete(delete_url).status_code, 403)
+        self.assertEqual(
+            self.client.delete(delete_url).status_code, HTTPStatus.FORBIDDEN
+        )
         self.assertEqual(
             self.client.get("/api/v1/projects/?skill=python").data["count"], 1
         )
         self.authorize(self.owner)
-        self.assertEqual(self.client.delete(delete_url).status_code, 204)
+        self.assertEqual(
+            self.client.delete(delete_url).status_code, HTTPStatus.NO_CONTENT
+        )
         self.assertEqual(
             self.client.get("/api/v1/projects/?skill=python").data["count"], 0
         )
