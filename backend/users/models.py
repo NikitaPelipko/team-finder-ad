@@ -3,12 +3,12 @@ from django.contrib.auth.models import PermissionsMixin
 from django.db import models
 from django.utils import timezone
 
+from projects.base import SkilledProfile
 from team_finder.constants import (
     ABOUT_MAX_LENGTH,
     PHONE_MAX_LENGTH,
     USER_NAME_MAX_LENGTH,
 )
-from team_finder.models import SkilledProfile
 
 from .fields import AvatarField, avatar_storage, initial_avatar
 
@@ -74,8 +74,7 @@ class User(AbstractBaseUser, PermissionsMixin, SkilledProfile):
     class Meta:
         verbose_name = "пользователь"
         verbose_name_plural = "пользователи"
-        db_table = "auth_user"
-        ordering = ["-date_joined", "-pk"]
+        ordering = ["-date_joined", "surname", "name"]
 
     def save(self, *args, **kwargs):
         """Создаёт аватар с инициалом, если аватар отсутствует."""

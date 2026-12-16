@@ -5,11 +5,12 @@ from team_finder.constants import (
     PROJECT_NAME_MAX_LENGTH,
     SKILL_NAME_MAX_LENGTH,
 )
-from team_finder.models import SkilledProfile
+
+from .base import SkilledProfile
 
 
 class Skill(models.Model):
-    """Навык с уникальным названием без учёта регистра."""
+    """Навык с уникальным названием."""
 
     name = models.CharField(
         "Название", max_length=SKILL_NAME_MAX_LENGTH, unique=True
@@ -19,12 +20,6 @@ class Skill(models.Model):
         verbose_name = "навык"
         verbose_name_plural = "навыки"
         ordering = ["name"]
-        constraints = [
-            models.UniqueConstraint(
-                models.functions.Lower("name"),
-                name="skill_name_case_insensitive",
-            )
-        ]
 
     def __str__(self):
         return self.name
@@ -64,13 +59,7 @@ class Project(SkilledProfile):
     class Meta:
         verbose_name = "проект"
         verbose_name_plural = "проекты"
-        ordering = ["-created_at", "-pk"]
-        constraints = [
-            models.CheckConstraint(
-                condition=models.Q(status__in=["open", "closed"]),
-                name="project_valid_status",
-            )
-        ]
+        ordering = ["-created_at", "name"]
 
     def __str__(self):
         return self.name

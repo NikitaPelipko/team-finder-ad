@@ -9,6 +9,8 @@ from django.db.models.fields.files import ImageFieldFile
 from django.urls import reverse
 from PIL import Image, ImageDraw, ImageFont
 
+from team_finder.constants import AVATAR_FONT_SIZE, AVATAR_PALETTE, AVATAR_SIZE
+
 
 def avatar_storage():
     """Возвращает настроенное хранилище аватаров."""
@@ -34,17 +36,21 @@ class AvatarField(ImageField):
 def initial_avatar(name):
     """Создаёт PNG с первой буквой имени на однотонном фоне."""
     initial = name.strip()[:1].upper()[:1] or "?"
-    palette = ("#526981", "#626B58", "#805C68", "#616882")
-    image = Image.new("RGB", (192, 192), palette[ord(initial) % len(palette)])
+    background = AVATAR_PALETTE[ord(initial) % len(AVATAR_PALETTE)]
+    image = Image.new("RGB", (AVATAR_SIZE, AVATAR_SIZE), background)
     font = ImageFont.truetype(
         str(
             settings.FRONTEND_DIR
             / "static/fonts/Neue_Haas_Grotesk_Display_Pro_75_Bold.otf"
         ),
-        110,
+        AVATAR_FONT_SIZE,
     )
     ImageDraw.Draw(image).text(
-        (96, 96), initial, font=font, anchor="mm", fill="white"
+        (AVATAR_SIZE // 2, AVATAR_SIZE // 2),
+        initial,
+        font=font,
+        anchor="mm",
+        fill="white",
     )
     buffer = BytesIO()
     image.save(buffer, format="PNG")
