@@ -26,9 +26,9 @@ Copy-Item .env_example .env
 docker compose up --build -d
 ```
 
-Откройте [http://localhost:8000](http://localhost:8000). Сервис `backend` принимает запросы на порту 8000 и перенаправляет с корневого адреса на `/project/list/`. В локальном режиме `DJANGO_DEBUG=True` Django сам раздаёт статику. При отключении отладки потребуется настроить раздачу статики отдельно.
+Откройте [http://localhost:8000](http://localhost:8000). Nginx принимает запросы на порту 8000, отдаёт файлы из `/static/` и проксирует остальные запросы в Django через Gunicorn. Корневой адрес перенаправляет на `/project/list/`. По умолчанию отладка отключена (`DJANGO_DEBUG=False`).
 
-Compose запускает три сервиса — Django, PostgreSQL и MinIO. После готовности базы данных и хранилища Django применяет миграции. Данные PostgreSQL сохраняются в томе `postgres_data`.
+Compose запускает четыре сервиса — Nginx, Django, PostgreSQL и MinIO. После готовности базы и хранилища Django применяет миграции и собирает статику сайта и админки в том `static_data`. Nginx подключает этот том только для чтения. Данные PostgreSQL сохраняются в томе `postgres_data`.
 
 Чтобы остановить сервисы, выполните `docker compose down`.
 
@@ -60,7 +60,7 @@ Compose собирает MinIO из исходников по `minio/Dockerfile`
 
 ## Локальный запуск Django
 
-Установите зависимости в активированное виртуальное окружение и поднимите только PostgreSQL:
+Для запуска без Nginx задайте `DJANGO_DEBUG=True` в локальном `.env`, чтобы `runserver` раздавал статику. Остановите стек Compose, если он занимает порт 8000. Установите зависимости в активированное виртуальное окружение и поднимите только PostgreSQL.
 
 ```bash
 python -m pip install -r requirements.txt
