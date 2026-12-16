@@ -1,4 +1,4 @@
-# TeamFinder
+# TeamFinder (Пелипко Н.С., [Telegram](https://t.me/plsrflttr))
 
 Маршруты страниц и документация REST API с примером входа описаны в [frontend/endpoints.md](frontend/endpoints.md).
 
