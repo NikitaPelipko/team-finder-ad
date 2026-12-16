@@ -18,9 +18,7 @@ services:
       retries: 10
 
   backend:
-    build:
-      context: .
-      dockerfile: backend/Dockerfile
+    build: .
     env_file:
       - .env_example
       - path: .env
@@ -34,6 +32,8 @@ services:
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-teamfinder-dev-password}
       MINIO_AVATAR_BUCKET: ${MINIO_AVATAR_BUCKET:-avatars}
     container_name: teamfinder_backend
+    ports:
+      - "127.0.0.1:8000:8000"
     depends_on:
       db:
         condition: service_healthy
@@ -55,15 +55,6 @@ services:
       retries: 10
     volumes:
       - ./media:/app/media
-
-  frontend:
-    build: ./frontend
-    depends_on:
-      backend:
-        condition: service_healthy
-        restart: true
-    ports:
-      - "127.0.0.1:8000:80"
 
   minio:
     build: ./minio

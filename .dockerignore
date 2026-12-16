@@ -2,7 +2,9 @@
 .env
 .env.*
 .venv
-venv
+**/venv
+**/.venv
+**/.ruff_cache
 **/__pycache__
 **/*.py[cod]
 media

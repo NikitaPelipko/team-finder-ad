@@ -4,8 +4,6 @@ from decouple import Csv, config
 from django.core.management.utils import get_random_secret_key
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-PROJECT_DIR = BASE_DIR.parent
-FRONTEND_DIR = PROJECT_DIR / "frontend"
 
 SECRET_KEY = config("DJANGO_SECRET_KEY", default="") or get_random_secret_key()
 
@@ -51,7 +49,7 @@ ROOT_URLCONF = "team_finder.urls"
 TEMPLATES = [
     {
         "BACKEND": "django.template.backends.django.DjangoTemplates",
-        "DIRS": [FRONTEND_DIR / "templates"],
+        "DIRS": [BASE_DIR / "templates"],
         "APP_DIRS": True,
         "OPTIONS": {
             "context_processors": [
@@ -131,11 +129,11 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/5.2/howto/static-files/
 
 STATIC_URL = "/static/"
-STATICFILES_DIRS = [FRONTEND_DIR / "static"]
+STATICFILES_DIRS = [BASE_DIR / "static"]
 # Media files
 
 MEDIA_URL = "/media/"
-MEDIA_ROOT = PROJECT_DIR / "media"
+MEDIA_ROOT = BASE_DIR / "media"
 
 STORAGES = {
     "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},

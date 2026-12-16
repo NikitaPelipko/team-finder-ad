@@ -40,7 +40,7 @@ def initial_avatar(name):
     image = Image.new("RGB", (AVATAR_SIZE, AVATAR_SIZE), background)
     font = ImageFont.truetype(
         str(
-            settings.FRONTEND_DIR
+            settings.BASE_DIR
             / "static/fonts/Neue_Haas_Grotesk_Display_Pro_75_Bold.otf"
         ),
         AVATAR_FONT_SIZE,

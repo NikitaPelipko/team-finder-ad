@@ -2,8 +2,10 @@
 
 Django формирует HTML на сервере. Вход по email и паролю использует сессии Django. Формы и кнопки изменения данных отправляют POST с CSRF-токеном.
 
-- `backend/` — проект Django, зависимости Python и Dockerfile.
-- `frontend/` — шаблоны Django, CSS, JavaScript и Dockerfile с Nginx.
+- `team_finder/` — настройки и корневые маршруты Django.
+- `projects/` и `users/` — приложения проектов и пользователей.
+- `templates/` — HTML-шаблоны Django.
+- `static/` — CSS, JavaScript, изображения и шрифты.
 - `media/` — загруженные файлы.
 
 ## Запуск через Docker Compose
@@ -24,7 +26,9 @@ Copy-Item .env_example .env
 docker compose up --build -d
 ```
 
-Откройте [http://localhost:8000](http://localhost:8000). Nginx отдаёт статику и передаёт запросы страниц в Django. С корневого адреса Django перенаправляет на `/project/list/`. Перед запуском Django Compose ждёт готовности PostgreSQL, после чего применяются миграции. Данные PostgreSQL сохраняются в томе `postgres_data`.
+Откройте [http://localhost:8000](http://localhost:8000). Сервис `backend` принимает запросы на порту 8000 и перенаправляет с корневого адреса на `/project/list/`. В локальном режиме `DJANGO_DEBUG=True` Django сам раздаёт статику. При отключении отладки потребуется настроить раздачу статики отдельно.
+
+Compose запускает три сервиса — Django, PostgreSQL и MinIO. После готовности базы данных и хранилища Django применяет миграции. Данные PostgreSQL сохраняются в томе `postgres_data`.
 
 Чтобы остановить сервисы, выполните `docker compose down`.
 
@@ -59,23 +63,23 @@ Compose собирает MinIO из исходников по `minio/Dockerfile`
 Установите зависимости в активированное виртуальное окружение и поднимите только PostgreSQL:
 
 ```bash
-python -m pip install -r backend/requirements.txt
+python -m pip install -r requirements.txt
 docker compose up -d --wait db
-python backend/manage.py migrate
-python backend/manage.py seed_data --if-enabled
-python backend/manage.py runserver
+python manage.py migrate
+python manage.py seed_data --if-enabled
+python manage.py runserver
 ```
 
 Для локального запуска оставьте `POSTGRES_HOST=localhost`. В сети Compose Django подключается к `db:5432`. Если `MINIO_ENDPOINT_URL` не задан, локальный Django сохраняет аватарки в `media/avatars/`.
 
 ## Проверка Python-кода
 
-Ruff проверяет стиль PEP 8, имена и порядок импортов. Лимит строки — 79 символов. Настройки находятся в [backend/ruff.toml](backend/ruff.toml). Из корня проекта в активированном виртуальном окружении выполните
+Ruff проверяет стиль PEP 8, имена и порядок импортов. Лимит строки — 79 символов. Настройки находятся в [ruff.toml](ruff.toml). Из корня проекта в активированном виртуальном окружении выполните
 
 ```bash
-python -m pip install -r backend/requirements-dev.txt
-ruff check backend
-ruff format --check backend
+python -m pip install -r requirements-dev.txt
+ruff check .
+ruff format --check .
 ```
 
-Для автоматического исправления запустите `ruff check --fix backend`, затем `ruff format backend`. GitHub Actions выполняет обе проверки без изменения файлов.
+Для автоматического исправления запустите `ruff check --fix .`, затем `ruff format .`. GitHub Actions выполняет обе проверки без изменения файлов.
