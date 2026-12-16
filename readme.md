@@ -1,9 +1,9 @@
 # TeamFinder (Пелипко Н.С., [Telegram](https://t.me/plsrflttr))
 
-Маршруты страниц и документация REST API с примером входа описаны в [frontend/endpoints.md](frontend/endpoints.md).
+Django формирует HTML на сервере. Вход по email и паролю использует сессии Django. Формы и кнопки изменения данных отправляют POST с CSRF-токеном.
 
 - `backend/` — проект Django, зависимости Python и Dockerfile.
-- `frontend/` — HTML, CSS, JavaScript и Dockerfile с Nginx.
+- `frontend/` — шаблоны Django, CSS, JavaScript и Dockerfile с Nginx.
 - `media/` — загруженные файлы.
 
 ## Запуск через Docker Compose
@@ -14,7 +14,7 @@
 Copy-Item .env_example .env
 ```
 
-Укажите в `.env` свой `DJANGO_SECRET_KEY` и параметры PostgreSQL. Если ключ пуст или отсутствует, Django при запуске создаёт временный ключ. После перезапуска потребуется снова войти в админку и, если не задан отдельный `JWT_SIGNING_KEY`, в приложение. При нескольких процессах задайте общий постоянный ключ.
+Укажите в `.env` свой `DJANGO_SECRET_KEY` и параметры PostgreSQL. Если ключ пуст или отсутствует, Django при запуске создаёт временный ключ. После перезапуска потребуется снова войти на сайт и в админку. При нескольких процессах задайте общий постоянный ключ.
 
 В примере база публикуется на порту 5436. Если выбранный порт занят, задайте свободный порт в `POSTGRES_PORT`. Из корня репозитория запустите:
 
@@ -22,7 +22,7 @@ Copy-Item .env_example .env
 docker compose up --build -d
 ```
 
-Откройте [http://localhost:8000](http://localhost:8000). Nginx отдаёт интерфейс, а браузер получает данные через `/api/v1/` на том же домене. Перед запуском Django Compose ждёт готовности PostgreSQL, после чего применяются миграции. Данные PostgreSQL сохраняются в томе `postgres_data`.
+Откройте [http://localhost:8000](http://localhost:8000). Nginx отдаёт статику и передаёт запросы страниц в Django. С корневого адреса Django перенаправляет на `/project/list/`. Перед запуском Django Compose ждёт готовности PostgreSQL, после чего применяются миграции. Данные PostgreSQL сохраняются в томе `postgres_data`.
 
 Чтобы остановить сервисы, выполните `docker compose down`.
 
@@ -52,7 +52,7 @@ Compose собирает MinIO из исходников по `minio/Dockerfile`
 
 При обновлении старой базы миграция сохраняет идентификаторы пользователей, хеши паролей и ключи существующих аватарок. До обновления у каждой учётной записи должен быть уникальный непустой email, а имя и фамилия должны укладываться в 124 символа. Телефоны прежних пользователей можно заполнить при редактировании профиля.
 
-## Локальный запуск API Django
+## Локальный запуск Django
 
 Установите зависимости в активированное виртуальное окружение и поднимите только PostgreSQL:
 
@@ -60,6 +60,7 @@ Compose собирает MinIO из исходников по `minio/Dockerfile`
 python -m pip install -r backend/requirements.txt
 docker compose up -d --wait db
 python backend/manage.py migrate
+python backend/manage.py seed_data --if-enabled
 python backend/manage.py runserver
 ```
 

@@ -22,23 +22,23 @@
             <span class="filter-label">Фильтры пользователей:</span>
             <div class="filter-chips">
                 <a href="?filter=owners-of-favorite-projects"
-                   class="filter-chip {% if active_filter == 'owners-of-favorite-projects' %}active{% endif %}">
+                   class="filter-chip {% if active_skill == 'owners-of-favorite-projects' %}active{% endif %}">
                     Авторы избранных проектов
                 </a>
                 <a href="?filter=owners-of-participating-projects"
-                   class="filter-chip {% if active_filter == 'owners-of-participating-projects' %}active{% endif %}">
+                   class="filter-chip {% if active_skill == 'owners-of-participating-projects' %}active{% endif %}">
                     Авторы проектов, в которых я участвую
                 </a>
                 <a href="?filter=interested-in-my-projects"
-                   class="filter-chip {% if active_filter == 'interested-in-my-projects' %}active{% endif %}">
+                   class="filter-chip {% if active_skill == 'interested-in-my-projects' %}active{% endif %}">
                     Пользователи, которым нравятся мои проекты
                 </a>
                 <a href="?filter=participants-of-my-projects"
-                   class="filter-chip {% if active_filter == 'participants-of-my-projects' %}active{% endif %}">
+                   class="filter-chip {% if active_skill == 'participants-of-my-projects' %}active{% endif %}">
                     Участники моих проектов
                 </a>
-                {% if active_filter %}
-                <a href="/users/list" class="filter-reset">Сбросить</a>
+                {% if active_skill %}
+                <a href="/users/list/" class="filter-reset">Сбросить</a>
                 {% endif %}
             </div>
         </div>
@@ -60,32 +60,16 @@
                 <p class="participant-role">{{ participant.about|truncatechars:80 }}</p>
             </div>
             <div class="participant-card-footer">
-                <a href="/users/{{ participant.id }}" class="white-button">
+                <a href="/users/{{ participant.id }}/" class="white-button">
                     {% include 'includes/svg/eye.html' %} Посмотреть контакты
                 </a>
             </div>
         </div>
         {% endfor %}
     </div>
-    {% if page_obj.has_other_pages %}
-    <div class="pagination">
-        {% if page_obj.has_previous %}
-        <a href="?{{ query_prefix }}page={{ page_obj.previous_page_number }}" class="page-btn">←</a>
-        {% endif %}
-        {% for num in page_obj.paginator.page_range %}
-        {% if page_obj.number == num %}
-        <span class="page-btn active">{{ num }}</span>
-        {% else %}
-        <a href="?{{ query_prefix }}page={{ num }}" class="page-btn">{{ num }}</a>
-        {% endif %}
-        {% endfor %}
-        {% if page_obj.has_next %}
-        <a href="?{{ query_prefix }}page={{ page_obj.next_page_number }}" class="page-btn">→</a>
-        {% endif %}
-    </div>
-    {% endif %}
+    {% include 'includes/pagination.html' %}
     {% else %}
-    {% include 'includes/empty-project-card.html' with empty_title="Пока нет участников" empty_message="Попробуйте сбросить фильтр" button_link="/users/list" button_text="Сбросить" %}
+    {% include 'includes/empty-project-card.html' with empty_title="Пока нет участников" empty_message="Попробуйте сбросить фильтр" button_link="/users/list/" button_text="Сбросить" %}
     {% endif %}
 </div>
 {% endblock %}

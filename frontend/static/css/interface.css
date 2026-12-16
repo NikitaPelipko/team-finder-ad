@@ -44,3 +44,6 @@ h1, h2, h3, .logo-link, .project-title { font-family: TeamFinder, "Segoe UI", sa
   .profile-edit-container, .auth-card, .project-create-container { max-width: calc(100% - 24px); }
   .empty-project-card { width: 100%; padding: 20px; }
 }
+
+.form-errors { color: #a62232; overflow-wrap: anywhere; }
+.project-description { white-space: pre-line; }

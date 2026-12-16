@@ -11,8 +11,7 @@
 {% block content %}
 <div class="profile-edit-container">
     <h2 class="form-title">Редактирование профиля</h2>
-    <form method="post" action="{% url 'api:me' %}" enctype="multipart/form-data" class="profile-edit-form"
-          data-api data-method="PATCH" data-profile data-redirect="{% url 'users:profile' request.user.pk %}">
+    <form method="post" enctype="multipart/form-data" class="profile-edit-form">
         {% csrf_token %}
 
         <div class="avatar-upload">
@@ -32,42 +31,37 @@
         <div class="form-row">
             <div class="form-field">
                 <label for="id_name">Имя</label>
-                <input id="id_name" name="name" type="text" maxlength="124" value="{{ request.user.name }}" required>
+                <input id="id_name" name="name" type="text" maxlength="124" value="{{ form.name.value|default_if_none:"" }}" required>
             </div>
             <div class="form-field">
                 <label for="id_surname">Фамилия</label>
-                <input id="id_surname" name="surname" type="text" maxlength="124" value="{{ request.user.surname }}" required>
+                <input id="id_surname" name="surname" type="text" maxlength="124" value="{{ form.surname.value|default_if_none:"" }}" required>
             </div>
         </div>
 
         <div class="form-field">
             <label for="id_about">О себе</label>
-                <textarea id="id_about" name="about" rows="3" maxlength="256">{{ request.user.about }}</textarea>
+                <textarea id="id_about" name="about" rows="3" maxlength="256">{{ form.about.value|default_if_none:"" }}</textarea>
         </div>
 
         <div class="form-row">
             <div class="form-field">
                 <label for="id_phone">Телефон</label>
-                <input id="id_phone" name="phone" type="tel" maxlength="12" value="{{ request.user.phone }}">
+                <input id="id_phone" name="phone" required placeholder="+7XXXXXXXXXX" type="tel" maxlength="12" value="{{ form.phone.value|default_if_none:"" }}">
             </div>
             <div class="form-field">
                 <label for="id_github_url">GitHub</label>
-                <input id="id_github_url" name="github_url" type="url" maxlength="200" value="{{ request.user.github_url }}">
+                <input id="id_github_url" name="github_url" type="url" maxlength="200" value="{{ form.github_url.value|default_if_none:"" }}">
             </div>
         </div>
 
-        <div class="form-field"><label for="id_email">Email</label>
-                <input id="id_email" name="email" type="email" maxlength="254" value="{{ request.user.email }}" required></div>
-        <fieldset id="skills" class="skill-editor">
-            <legend>Навыки</legend>
-            <label for="id_skill_names">Технологии через запятую</label>
-            <input id="id_skill_names" name="skill_names" value="{{ skill_names }}">
-            <datalist id="known-skills">{% for skill in suggestions %}<option value="{{ skill.name }}"></option>{% endfor %}</datalist>
-        </fieldset>
-        <p data-api-error role="alert" hidden></p>
+        <div class="form-field"><label for="id_email">{{ form.email.label }}</label>
+                <input id="id_email" name="email" type="email" maxlength="254" value="{{ form.email.value|default_if_none:"" }}" required></div>
+        {% include 'includes/skill-editor.html' %}
+        {% include 'includes/errors.html' %}
 
         <div class="form-actions">
-            <a href="/users/{{ user.id }}" class="cancel-button">Отмена</a>
+            <a href="/users/{{ user.id }}/" class="cancel-button">Отмена</a>
             <button type="submit" class="save-button">Сохранить</button>
         </div>
     </form>

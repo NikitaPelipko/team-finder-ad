@@ -2,14 +2,13 @@ from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 from django.core.files.storage import FileSystemStorage
-from rest_framework.test import APITestCase
-from rest_framework_simplejwt.tokens import RefreshToken
+from django.test import TestCase
 
 from users.models import User
 
 
-class ApiTestCase(APITestCase):
-    """Общие данные для тестов API с временным хранилищем аватаров."""
+class SiteTestCase(TestCase):
+    """Общие данные для тестов сайта с временным хранилищем аватаров."""
 
     @classmethod
     def setUpClass(cls):
@@ -27,20 +26,12 @@ class ApiTestCase(APITestCase):
             "test-pass",
             name="Иван",
             surname="Ли",
-            phone="123",
+            phone="+79000000001",
         )
         cls.member = User.objects.create_user(
             "member@example.org",
             "test-pass",
             name="Анна",
             surname="Ли",
-            phone="124",
+            phone="+79000000002",
         )
-
-    def authorize(self, user):
-        """Настраивает Bearer-заголовок и возвращает refresh-токен."""
-        refresh = RefreshToken.for_user(user)
-        self.client.credentials(
-            HTTP_AUTHORIZATION=f"Bearer {refresh.access_token}"
-        )
-        return str(refresh)

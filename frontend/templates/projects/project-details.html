@@ -7,12 +7,12 @@
 <link rel="stylesheet" href="{% static 'css/project_details.css' %}">
 {% endblock %}
 
-{% with page_id="project" %}
+{% block page_id %}project{% endblock %}
 {% block content %}
 <div class="project-container">
     <div class="project-card">
         <div class="project-card-header">
-            <a href="/users/{{ project.owner.id }}">
+            <a href="/users/{{ project.owner.id }}/">
                 <div class="project-card-header-left">
                     {% if project.owner.avatar %}
                         <img src="{{ project.owner.avatar.url }}" alt="Аватар автора" class="project-author-avatar">
@@ -27,13 +27,7 @@
             </a>
             <div class="project-card-header-right">
                 <span class="project-status-black">
-                    {% if project.status == "open" %}
-                        Открыт
-                    {% elif project.status == "closed" %}
-                        Закрыт
-                    {% else %}
-                        {{ project.status }}
-                    {% endif %}
+                    {{ project.get_status_display }}
                 </span>
             </div>
         </div>
@@ -56,37 +50,38 @@
             {% endif %}
             <a href="#"
                class="black-button black-button-share share-button"
-               aria-label="Поделиться проектом" data-url="/projects/{{ project.id }}">
+               aria-label="Поделиться проектом" data-url="/projects/{{ project.id }}/">
                 {% include 'includes/svg/share.html' %}
             </a>
-            {% if user.id == project.owner.id %}
-                <a href="/projects/{{ project.id }}/edit" class="black-button">
-                    {% include 'includes/svg/pen.html' %}
-                    Редактировать
+            {% if request.user == project.owner or perms.projects.change_project %}
+                <a href="{% url 'projects:edit' project.pk %}" class="black-button">
+                    {% include 'includes/svg/pen.html' %} Редактировать проект
                 </a>
+            {% endif %}
+            {% if request.user == project.owner %}
                 {% if project.status == "open" %}
-                    <form method="post" action="{% url 'api:project-detail' project.pk %}" data-api data-method="PATCH">{% csrf_token %}<input type="hidden" name="status" value="closed"><button class="black-button">Завершить проект</button></form>
+                <form method="post" action="{% url 'projects:complete' project.pk %}" data-action="complete">
+                    {% csrf_token %}
+                    <button class="black-button">Завершить проект</button>
+                </form>
                 {% endif %}
-            {% else %}
-                {% if user.is_authenticated %}
-                    <form method="post" action="{% url 'api:project-participation' project.pk %}" data-api data-empty>{% csrf_token %}
-                        {% if request.user in project.participants.all %}
-                        <button class="black-button" name="state" value="leave" data-method="DELETE">Отказаться от участия</button>
-                        {% elif project.status == "open" %}
-                        <button class="black-button" name="state" value="join" data-method="PUT">Присоединиться к проекту</button>
-                        {% endif %}
-                    </form>
+            {% elif request.user.is_authenticated %}
+                {% if participating or project.status == "open" %}
+                <form method="post" action="{% url 'projects:participate' project.pk %}" data-action="participate">
+                    {% csrf_token %}
+                    <button class="black-button">{{ participating|yesno:"Отказаться от участия,Присоединиться к проекту" }}</button>
+                </form>
                 {% endif %}
             {% endif %}
         </div>
-
+        <ul class="skill-chips">{% for skill in project.skills.all %}<li>{{ skill.name }}</li>{% endfor %}</ul>
     </div>
-
+    {% if request.user == project.owner %}
     <div class="project-participants-card">
     <h3>Участники проекта (<span id="participants-count" style="display:inline">{{ project.participants.all|length }}</span>)</h3>
     <div id="participants-list" class="participants-list">
         {% for member in project.participants.all %}
-        <a href="/users/{{ member.id }}" id="participant-{{ member.id }}">
+        <a href="/users/{{ member.id }}/" id="participant-{{ member.id }}">
             <div class="participant-item">
                 {% if member.avatar %}
                     <img src="{{ member.avatar.url }}" alt="Аватар" class="participant-avatar">
@@ -96,7 +91,7 @@
                 <div class="participant-info">
                     <span class="participant-name">{{ member.name }} {{ member.surname }}</span>
                     <span class="participant-role">
-                        {% if member.id == project.owner.id %}Автор проекта{% else %}Участник{% endif %}
+                        {% if member == project.owner %}Автор проекта{% else %}Участник{% endif %}
                     </span>
                 </div>
             </div>
@@ -107,6 +102,6 @@
         </div>
     </div>
     
+    {% endif %}
 </div>
 {% endblock %}
-{% endwith %}

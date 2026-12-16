@@ -1,4 +1,4 @@
-export function initSkills(root) {
+function initSkills(root) {
   const editor = root.querySelector(".skill-editor");
   if (!editor) return;
   const stored = editor.querySelector("[name=skill_names]");
@@ -48,3 +48,5 @@ export function initSkills(root) {
   editor.closest("form").addEventListener("submit", commit);
   render();
 }
+
+initSkills(document);

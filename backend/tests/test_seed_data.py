@@ -6,13 +6,13 @@ from django.test import override_settings
 from projects.models import Project, Skill
 from users.models import User
 
-from .base import ApiTestCase
+from .base import SiteTestCase
 
 
 @override_settings(
     PASSWORD_HASHERS=["django.contrib.auth.hashers.MD5PasswordHasher"]
 )
-class SeedDataTests(ApiTestCase):
+class SeedDataTests(SiteTestCase):
     """Проверки автоматической и ручной загрузки демоданных."""
 
     @override_settings(SEED_DEMO_DATA=False)
@@ -37,7 +37,7 @@ class SeedDataTests(ApiTestCase):
         )
         user = users.get(email="demo1@teamfinder.test")
         self.assertTrue(user.check_password("TeamFinderDemo42!"))
-        self.authorize(user)
+        self.client.force_login(user)
         results = set()
         for name in (
             "owners-of-favorite-projects",
@@ -45,9 +45,11 @@ class SeedDataTests(ApiTestCase):
             "interested-in-my-projects",
             "participants-of-my-projects",
         ):
-            rows = self.client.get("/api/v1/users/", {"filter": name}).data
-            self.assertEqual(rows["count"], 2)
-            results.add(tuple(row["id"] for row in rows["results"]))
+            rows = self.client.get("/users/list/", {"filter": name}).context[
+                "participants"
+            ]
+            self.assertEqual(len(rows), 2)
+            results.add(tuple(row.pk for row in rows))
         self.assertEqual(len(results), 4)
 
     @override_settings(SEED_DEMO_DATA=False)

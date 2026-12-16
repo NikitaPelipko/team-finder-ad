@@ -21,6 +21,12 @@ class Skill(models.Model):
         verbose_name_plural = "навыки"
         ordering = ["name"]
 
+    @classmethod
+    def resolve(cls, name):
+        """Находит навык без учёта регистра или создаёт его."""
+        existing = cls.objects.filter(name__iexact=name).first()
+        return existing or cls.objects.get_or_create(name=name)[0]
+
     def __str__(self):
         return self.name
 

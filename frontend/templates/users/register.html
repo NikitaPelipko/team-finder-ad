@@ -10,15 +10,15 @@
 {% block content %}
 <div class="auth-card">
     <h2>Регистрация</h2>
-    <form method="post" action="{% url 'api:register' %}" data-api data-redirect="{% url 'users:login' %}">
+    <form method="post">
         {% csrf_token %}
         <div class="name-fields">
-            <div><label for="name">Имя</label><input id="name" name="name" maxlength="124" autocomplete="given-name" required></div>
-            <div><label for="surname">Фамилия</label><input id="surname" name="surname" maxlength="124" autocomplete="family-name" required></div>
+            <div><label for="name">Имя</label><input id="name" name="name" value="{{ form.name.value|default_if_none:'' }}" maxlength="124" autocomplete="given-name" required></div>
+            <div><label for="surname">Фамилия</label><input id="surname" name="surname" value="{{ form.surname.value|default_if_none:'' }}" maxlength="124" autocomplete="family-name" required></div>
         </div>
-        <label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" required>
+        <label for="email">{{ form.email.label }}</label><input id="email" name="email" value="{{ form.email.value|default_if_none:'' }}" type="email" autocomplete="email" required>
         <label for="password">Пароль</label><input id="password" name="password" type="password" autocomplete="new-password" required>
-        <p data-api-error role="alert" hidden></p>
+        {% include 'includes/errors.html' %}
         <button type="submit">Зарегистрироваться</button>
     </form>
     <p class="auth-link">Уже есть аккаунт? <a href="{% url 'users:login' %}">Войти</a></p>

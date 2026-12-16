@@ -24,7 +24,7 @@ class AvatarFile(ImageFieldFile):
     def url(self):
         """Возвращает адрес аватара на сайте, скрывая путь в хранилище."""
         self._require_file()
-        return reverse("avatar-image", args=[self.instance.pk])
+        return reverse("users:avatar-image", args=[self.instance.pk])
 
 
 class AvatarField(ImageField):

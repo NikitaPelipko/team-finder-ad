@@ -9,7 +9,8 @@ COPY backend/requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY backend/ .
-COPY frontend/static/fonts/ /app/frontend/static/fonts/
+COPY frontend/static/ /app/frontend/static/
+COPY frontend/templates/ /app/frontend/templates/
 
 EXPOSE 8000
 CMD ["python", "manage.py", "runserver", "0.0.0.0:8000"]

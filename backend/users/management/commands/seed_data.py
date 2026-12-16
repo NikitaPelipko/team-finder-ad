@@ -139,7 +139,7 @@ class Command(BaseCommand):
                 password="TeamFinderDemo42!",
                 name=name,
                 surname=surname,
-                phone=f"+120255501{i:02d}",
+                phone=f"+700000000{i:02d}",
                 about=about,
             )
             project = Project.objects.create(
@@ -151,9 +151,7 @@ class Command(BaseCommand):
                 else Project.Status.OPEN,
             )
             for label in skills:
-                skill, _ = Skill.objects.get_or_create(
-                    name__iexact=label, defaults={"name": label}
-                )
+                skill = Skill.resolve(label)
                 user.skills.add(skill)
                 project.skills.add(skill)
             projects.append(project)
