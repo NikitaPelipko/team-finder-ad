@@ -8,6 +8,13 @@ from .models import Project
 class SkillNamesField(forms.CharField):
     """Преобразует строку технологий в список названий."""
 
+    def widget_attrs(self, widget):
+        """Передаёт редактору лимит одного навыка в списке."""
+        return {
+            **super().widget_attrs(widget),
+            "data-skill-max-length": SKILL_NAME_MAX_LENGTH,
+        }
+
     def to_python(self, value):
         text = super().to_python(value)
         names = [name.strip() for name in text.split(",") if name.strip()]

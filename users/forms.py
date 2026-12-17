@@ -12,12 +12,19 @@ class RegistrationForm(forms.ModelForm):
     """Проверяет учётные данные и сохраняет хеш пароля."""
 
     password = forms.CharField(
-        label="Пароль", strip=False, widget=forms.PasswordInput
+        label="Пароль",
+        strip=False,
+        widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}),
     )
 
     class Meta:
         model = User
         fields = ("name", "surname", "email", "password")
+        widgets = {
+            "name": forms.TextInput(attrs={"autocomplete": "given-name"}),
+            "surname": forms.TextInput(attrs={"autocomplete": "family-name"}),
+            "email": forms.EmailInput(attrs={"autocomplete": "email"}),
+        }
 
     def clean_password(self):
         """Проверяет пароль с учётом данных профиля."""
@@ -39,9 +46,13 @@ class RegistrationForm(forms.ModelForm):
 class LoginForm(forms.Form):
     """Авторизация по адресу электронной почты."""
 
-    email = forms.EmailField(label="Электронная почта")
+    email = User._meta.get_field("email").formfield(
+        widget=forms.EmailInput(attrs={"autocomplete": "username"}),
+    )
     password = forms.CharField(
-        label="Пароль", strip=False, widget=forms.PasswordInput
+        label="Пароль",
+        strip=False,
+        widget=forms.PasswordInput(attrs={"autocomplete": "current-password"}),
     )
 
     def __init__(self, request, *args, **kwargs):
@@ -82,6 +93,14 @@ class ProfileForm(forms.ModelForm):
             "avatar",
             "github_url",
         )
+
+        widgets = {
+            "avatar": forms.FileInput(attrs={"accept": "image/*"}),
+            "about": forms.Textarea(attrs={"rows": 3}),
+            "phone": forms.TextInput(
+                attrs={"type": "tel", "placeholder": "+7XXXXXXXXXX"}
+            ),
+        }
 
     def clean_github_url(self):
         return clean_github_url(self.cleaned_data["github_url"])

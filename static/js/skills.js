@@ -7,7 +7,7 @@ function initSkills(root) {
   chips.className = "skill-chips";
   const input = document.createElement("input");
   input.id = "new-skill";
-  input.maxLength = 100;
+  input.maxLength = Number(stored.dataset.skillMaxLength);
   input.setAttribute("list", "known-skills");
   input.dataset.skillSearch = "";
   const label = editor.querySelector("label");

@@ -1,6 +1,6 @@
         <fieldset id="skills" class="skill-editor">
             <legend>Навыки</legend>
-            <label for="id_skill_names">Технологии через запятую</label>
-            <input id="id_skill_names" name="skill_names" value="{{ form.skill_names.value|default_if_none:"" }}">
+            <label for="{{ form.skill_names.id_for_label }}">Технологии через запятую</label>
+            {{ form.skill_names }}
             <datalist id="known-skills">{% for skill in suggestions %}<option value="{{ skill.name }}"></option>{% endfor %}</datalist>
         </fieldset>
