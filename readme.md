@@ -10,9 +10,15 @@ Django формирует HTML на сервере. Вход по email и па�
 
 ## Запуск через Docker Compose
 
-Для локальной демонстрации достаточно Docker Compose 2.24 или новее. Из корня репозитория запустите `docker compose up --build -d` и откройте [TeamFinder](http://localhost:8000). Без `.env` используются настройки из `.env_example` с демоданными.
+Потребуются Git и Docker Compose 2.24 или новее. Для запуска с демоданными выполните команды по порядку.
 
-Чтобы изменить настройки, создайте `.env`, если его ещё нет. В PowerShell:
+```bash
+git clone https://github.com/NikitaPelipko/team-finder-ad.git
+cd team-finder-ad
+docker compose up --build -d
+```
+
+Без `.env` используются настройки из `.env_example`. Чтобы изменить их, создайте `.env`, если его ещё нет. В PowerShell:
 
 ```powershell
 Copy-Item .env_example .env
@@ -20,7 +26,7 @@ Copy-Item .env_example .env
 
 Укажите в `.env` свой `DJANGO_SECRET_KEY` и параметры PostgreSQL. Если ключ пуст или отсутствует, Django при запуске создаёт временный ключ. После перезапуска потребуется снова войти на сайт и в админку. При нескольких процессах задайте общий постоянный ключ.
 
-В примере база публикуется на порту 5436. Если выбранный порт занят, задайте свободный порт в `POSTGRES_PORT`. Из корня репозитория запустите:
+В примере база публикуется на порту 5436. Если выбранный порт занят, задайте свободный порт в `POSTGRES_PORT`. После изменения настроек в корне проекта выполните
 
 ```bash
 docker compose up --build -d
@@ -60,7 +66,14 @@ Compose собирает MinIO из исходников по `minio/Dockerfile`
 
 ## Локальный запуск Django
 
-Для запуска без Nginx задайте `DJANGO_DEBUG=True` в локальном `.env`, чтобы `runserver` раздавал статику. Остановите стек Compose, если он занимает порт 8000. Установите зависимости в активированное виртуальное окружение и поднимите только PostgreSQL.
+Если репозиторий ещё не клонирован, начните с этих команд.
+
+```bash
+git clone https://github.com/NikitaPelipko/team-finder-ad.git
+cd team-finder-ad
+```
+
+Создайте `.env` из `.env_example`, если его ещё нет. Для запуска без Nginx задайте `DJANGO_DEBUG=True` в локальном `.env`, чтобы `runserver` раздавал статику. Остановите стек Compose, если он занимает порт 8000. Установите зависимости в активированное виртуальное окружение и поднимите только PostgreSQL.
 
 ```bash
 python -m pip install -r requirements.txt
