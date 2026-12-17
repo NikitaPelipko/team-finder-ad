@@ -3,7 +3,6 @@ from http import HTTPStatus
 from django.test import Client
 
 from projects.models import Project
-
 from .base import SiteTestCase
 
 

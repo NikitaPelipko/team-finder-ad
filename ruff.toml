@@ -3,3 +3,6 @@ line-length = 79
 
 [lint]
 select = ["E", "W", "F", "I", "N"]
+
+[lint.isort]
+no-lines-before = ["local-folder"]

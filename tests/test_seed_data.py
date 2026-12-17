@@ -5,7 +5,6 @@ from django.test import override_settings
 
 from projects.models import Project, Skill
 from users.models import User
-
 from .base import SiteTestCase
 
 

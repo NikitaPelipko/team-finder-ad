@@ -1,5 +1,4 @@
 from django.contrib.auth.views import PasswordChangeView
-from django.db.models import Count
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404
 from django.urls import reverse, reverse_lazy
@@ -9,7 +8,6 @@ from django.views.generic import CreateView, DetailView, ListView, UpdateView
 from projects.mixins import SkillFormMixin
 from projects.models import Skill
 from team_finder.mixins import PaginationMixin
-
 from .filters import DIRECTORY_FILTERS
 from .forms import ProfileForm, RegistrationForm
 from .models import User
@@ -66,13 +64,14 @@ class ProfileView(DetailView):
     """Показывает публичный профиль и созданные проекты."""
 
     template_name = "users/user-details.html"
+    pk_url_kwarg = "user_id"
     queryset = User.objects.filter(is_active=True)
 
     def get_context_data(self, **kwargs):
-        projects = self.object.owned_projects.annotate(
-            participants_count=Count("participants")
-        ).order_by("-created_at", "name")
-        return super().get_context_data(projects=projects, **kwargs)
+        return super().get_context_data(
+            **kwargs,
+            projects=self.object.owned_projects.with_participant_count(),
+        )
 
 
 class EditProfileView(SkillFormMixin, UpdateView):

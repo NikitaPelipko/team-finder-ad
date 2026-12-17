@@ -1,7 +1,6 @@
 from http import HTTPStatus
 
 from projects.models import Project
-
 from .base import SiteTestCase
 
 

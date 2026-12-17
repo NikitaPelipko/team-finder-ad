@@ -6,7 +6,6 @@ from PIL import Image
 
 from projects.models import Project, Skill
 from users.models import User
-
 from .base import SiteTestCase
 
 
@@ -36,6 +35,26 @@ class UserTests(SiteTestCase):
         self.assertEqual(self.owner.name, "Пётр")
         self.assertEqual(self.owner.phone, "+79000000001")
         self.assertEqual(self.owner.skills.get().name, "Go")
+
+    def test_profile_preserves_project_order_and_participant_counts(self):
+        older = Project.objects.create(owner=self.owner, name="A")
+        newer = Project.objects.create(owner=self.owner, name="B")
+        older.participants.add(self.member)
+        response = self.client.get(f"/users/{self.owner.pk}/")
+        projects = response.context["projects"]
+        self.assertEqual(
+            [(p.name, p.participants_count) for p in projects],
+            [(newer.name, 0), (older.name, 1)],
+        )
+
+    def test_profile_rejects_lookalike_github_domain(self):
+        self.client.force_login(self.owner)
+        response = self.client.post(
+            "/users/edit-profile/",
+            {**self.payload, "github_url": "https://github.com.invalid/user"},
+        )
+        self.assertIn("github_url", response.context["form"].errors)
+        self.assertFalse(self.owner.skills.exists())
 
     def test_phone_validation(self):
         self.client.force_login(self.owner)

@@ -3,8 +3,8 @@ import re
 from django import forms
 from django.contrib.auth import authenticate, password_validation
 
-from projects.forms import SkilledForm
-
+from projects.forms import SkillNamesField
+from team_finder.validators import clean_github_url
 from .models import User
 
 
@@ -66,8 +66,10 @@ class LoginForm(forms.Form):
         return self.cleaned_data
 
 
-class ProfileForm(SkilledForm):
+class ProfileForm(forms.ModelForm):
     """Изменение личных данных и аватара."""
+
+    skill_names = SkillNamesField(label="Навыки", required=False)
 
     class Meta:
         model = User
@@ -80,6 +82,9 @@ class ProfileForm(SkilledForm):
             "avatar",
             "github_url",
         )
+
+    def clean_github_url(self):
+        return clean_github_url(self.cleaned_data["github_url"])
 
     def clean_phone(self):
         """Приводит российский номер к +7 и проверяет оба формата."""

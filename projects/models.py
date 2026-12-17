@@ -1,11 +1,11 @@
 from django.conf import settings
 from django.db import models
+from django.db.models.functions import Coalesce
 
 from team_finder.constants import (
     PROJECT_NAME_MAX_LENGTH,
     SKILL_NAME_MAX_LENGTH,
 )
-
 from .base import SkilledProfile
 
 
@@ -31,8 +31,26 @@ class Skill(models.Model):
         return self.name
 
 
+class ProjectQuerySet(models.QuerySet):
+    """Выборки проектов для каталога и профиля."""
+
+    def with_participant_count(self):
+        """Считает участников в подзапросе, сохраняя сортировку модели."""
+        counts = (
+            self.model.participants.through.objects.filter(
+                project_id=models.OuterRef("pk")
+            )
+            .values("project_id")
+            .annotate(total=models.Count("*"))
+            .values("total")
+        )
+        return self.annotate(participants_count=Coalesce(counts, 0))
+
+
 class Project(SkilledProfile):
     """Проект с автором, участниками и необходимыми навыками."""
+
+    objects = ProjectQuerySet.as_manager()
 
     class Status(models.TextChoices):
         """Состояние набора участников."""

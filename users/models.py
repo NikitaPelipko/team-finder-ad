@@ -9,7 +9,6 @@ from team_finder.constants import (
     PHONE_MAX_LENGTH,
     USER_NAME_MAX_LENGTH,
 )
-
 from .fields import AvatarField, avatar_storage, initial_avatar
 
 

@@ -11,6 +11,7 @@ class ProjectQuerysetMixin:
     """Загружает автора и отметку избранного для проекта."""
 
     model = Project
+    pk_url_kwarg = "project_id"
 
     def get_queryset(self):
         projects = super().get_queryset().select_related("owner")
@@ -32,16 +33,34 @@ class SkillFormMixin(LoginRequiredMixin):
             suggestions=Skill.objects.all(), **kwargs
         )
 
+    def get_initial(self):
+        """Подставляет текущие навыки при редактировании."""
+        initial = super().get_initial()
+        if self.object is not None:
+            initial["skill_names"] = ", ".join(
+                self.object.skills.values_list("name", flat=True)
+            )
+        return initial
+
     @transaction.atomic
-    def post(self, request, *args, **kwargs):
-        """Сохраняет объект и его связи в одной транзакции."""
-        return super().post(request, *args, **kwargs)
+    def form_valid(self, form):
+        """Сохраняет объект и переданные навыки в одной транзакции."""
+        response = super().form_valid(form)
+        if "skill_names" in form.data:
+            self.object.skills.set(
+                [
+                    Skill.resolve(name)
+                    for name in form.cleaned_data["skill_names"]
+                ]
+            )
+        return response
 
 
 class ProjectFormMixin(SkillFormMixin):
     """Общие настройки создания и редактирования проекта."""
 
     model = Project
+    pk_url_kwarg = "project_id"
     form_class = ProjectForm
     template_name = "projects/create-project.html"
 

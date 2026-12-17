@@ -19,30 +19,32 @@ urlpatterns = [
         name="create",
     ),
     path(
-        "projects/<int:pk>/", views.ProjectDetailView.as_view(), name="detail"
+        "projects/<int:project_id>/",
+        views.ProjectDetailView.as_view(),
+        name="detail",
     ),
     path(
-        "projects/<int:pk>/edit/",
+        "projects/<int:project_id>/edit/",
         views.ProjectUpdateView.as_view(),
         name="edit",
     ),
     path(
-        "projects/<int:pk>/complete/",
+        "projects/<int:project_id>/complete/",
         views.CompleteProjectView.as_view(),
         name="complete",
     ),
     path(
-        "projects/<int:pk>/toggle-favorite/",
+        "projects/<int:project_id>/toggle-favorite/",
         views.ToggleFavoriteView.as_view(),
         name="favorite",
     ),
     path(
-        "projects/<int:pk>/toggle-participate/",
+        "projects/<int:project_id>/toggle-participate/",
         views.ToggleParticipationView.as_view(),
         name="participate",
     ),
     path(
-        "projects/<int:pk>/toggle-participate",
+        "projects/<int:project_id>/toggle-participate",
         views.ToggleParticipationView.as_view(),
     ),
 ]

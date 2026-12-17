@@ -16,7 +16,7 @@ user_patterns = [
     ),
     path("logout/", LogoutView.as_view(), name="logout"),
     path("list/", views.DirectoryView.as_view(), name="list"),
-    path("<int:pk>/", views.ProfileView.as_view(), name="profile"),
+    path("<int:user_id>/", views.ProfileView.as_view(), name="profile"),
     path("edit-profile/", views.EditProfileView.as_view(), name="edit"),
     path("change-password/", views.ChangePassword.as_view(), name="password"),
 ]

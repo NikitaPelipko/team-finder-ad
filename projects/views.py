@@ -3,7 +3,6 @@ from http import HTTPStatus
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
-from django.db.models import Count
 from django.http import JsonResponse
 from django.views.generic import (
     CreateView,
@@ -15,7 +14,6 @@ from django.views.generic import (
 from django.views.generic.detail import SingleObjectMixin
 
 from team_finder.mixins import PaginationMixin
-
 from .mixins import ProjectFormMixin, ProjectQuerysetMixin
 from .models import Project
 
@@ -27,12 +25,7 @@ class ProjectListView(PaginationMixin, ProjectQuerysetMixin, ListView):
     context_object_name = "projects"
 
     def get_queryset(self):
-        return (
-            super()
-            .get_queryset()
-            .annotate(participants_count=Count("participants"))
-            .order_by("-created_at", "name")
-        )
+        return super().get_queryset().with_participant_count()
 
 
 class FavoritesView(LoginRequiredMixin, ProjectListView):
@@ -52,21 +45,19 @@ class ProjectDetailView(ProjectQuerysetMixin, DetailView):
     template_name = "projects/project-details.html"
 
     def get_context_data(self, **kwargs):
-        user = self.request.user
-        participating = (
-            user.is_authenticated and self.object.participants.contains(user)
+        return super().get_context_data(
+            **kwargs,
+            participating=self.request.user.is_authenticated
+            and self.object.participants.contains(self.request.user),
         )
-        return super().get_context_data(participating=participating, **kwargs)
 
 
 class ProjectCreateView(ProjectFormMixin, CreateView):
-    """Добавляет автора нового проекта в команду."""
+    """Назначает текущего пользователя автором проекта."""
 
     def form_valid(self, form):
         form.instance.owner = self.request.user
-        response = super().form_valid(form)
-        self.object.participants.add(self.request.user)
-        return response
+        return super().form_valid(form)
 
 
 class ProjectUpdateView(ProjectFormMixin, UpdateView):
@@ -87,6 +78,7 @@ class ProjectUpdateView(ProjectFormMixin, UpdateView):
 class ProjectActionView(LoginRequiredMixin, SingleObjectMixin, View):
     """Блокирует проект на время изменения статуса или связей."""
 
+    pk_url_kwarg = "project_id"
     http_method_names = ["post"]
     queryset = Project.objects.select_related("owner").select_for_update(
         of=("self",)
@@ -121,11 +113,12 @@ class ToggleFavoriteView(ProjectActionView):
 
     def apply(self, project, user):
         favorites = user.favorites
-        favorited = not favorites.contains(project)
-        if favorited:
-            favorites.add(project)
-        else:
+        if favorites.contains(project):
             favorites.remove(project)
+            favorited = False
+        else:
+            favorites.add(project)
+            favorited = True
         return JsonResponse({"status": "ok", "favorited": favorited})
 
 
@@ -135,14 +128,15 @@ class ToggleParticipationView(ProjectActionView):
     def apply(self, project, user):
         if project.owner == user:
             raise PermissionDenied("Вы автор проекта.")
-        participating = not project.participants.contains(user)
-        if participating:
-            if project.status == Project.Status.CLOSED:
-                return JsonResponse(
-                    {"detail": "Приём участников завершён."},
-                    status=HTTPStatus.CONFLICT,
-                )
-            project.participants.add(user)
-        else:
+        if project.participants.contains(user):
             project.participants.remove(user)
+            participating = False
+        elif project.status == Project.Status.CLOSED:
+            return JsonResponse(
+                {"detail": "Приём участников завершён."},
+                status=HTTPStatus.CONFLICT,
+            )
+        else:
+            project.participants.add(user)
+            participating = True
         return JsonResponse({"status": "ok", "participating": participating})
